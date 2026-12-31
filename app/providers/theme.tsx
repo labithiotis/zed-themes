@@ -12,8 +12,6 @@ import type { StyleTokens, SyntaxTokens } from './tokens';
 
 export const LOCAL_STORAGE_THEME_SYNC_KEY = '__theme__';
 
-export type ColorHex = `#${string}`;
-
 export type State = {
   themeId: string | null;
   themeIndex: number | null;
@@ -251,7 +249,3 @@ export const useTheme = () => {
 
 export const currentTheme = (s: State) =>
   typeof s.themeIndex === 'number' ? s.themeFamily?.themes?.[s.themeIndex] : undefined;
-
-const validateColor = /^#(?:[0-9a-fA-F]{3,4}){1,2}$/;
-export const isValidColor = (color: unknown): color is ColorHex =>
-  typeof color === 'string' ? validateColor.test(color) : false;

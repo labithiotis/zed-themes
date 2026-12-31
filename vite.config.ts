@@ -9,7 +9,11 @@ import svgr from 'vite-plugin-svgr';
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { port: 3000 },
-  build: { sourcemap: 'hidden' },
+  environments: {
+    // Client source maps are only built when they can be sent to Sentry, which also keeps them off the public site.
+    client: { build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? 'hidden' : false } },
+    ssr: { build: { sourcemap: true } },
+  },
   plugins: [
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tanstackStart({ srcDirectory: 'app' }),

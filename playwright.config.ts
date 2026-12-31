@@ -7,10 +7,10 @@ const config: PlaywrightTestConfig = {
   forbidOnly: true,
   workers: 2,
   retries: 1,
-  reporter: 'github',
+  reporter: [['github'], ['html', { open: 'never' }]],
   webServer: {
     timeout: 60000,
-    command: 'pnpm build && pnpm preview --port 3000',
+    command: process.env.CI ? 'pnpm preview --port 3000' : 'pnpm build && pnpm preview --port 3000',
     url: 'http://localhost:3000',
     reuseExistingServer: false,
     stdout: 'pipe',

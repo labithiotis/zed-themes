@@ -39,8 +39,6 @@ describe('filterThemes', () => {
   });
 });
 
-describe('parseHomeSearch', () => {
-  it('keeps numeric searches and drops unknown orders', () => {
-    expect(parseHomeSearch({ search: 1984, order: 'toString' })).toEqual({ search: '1984', order: undefined });
-  });
+it('drops unknown orders from the URL', () => {
+  expect(parseHomeSearch({ search: '0', order: 'toString' })).toEqual({ search: '0', order: undefined });
 });

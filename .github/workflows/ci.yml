@@ -58,7 +58,9 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     needs: checks
-    if: contains(github.event.pull_request.labels.*.name, 'preview')
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 10
     permissions:
       contents: read
@@ -77,10 +79,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm db:migrate:preview
-      - run: pnpm exec wrangler preview --name "$NAME" | tee preview.txt
+      - id: preview
+        shell: bash
+        run: |
+          url=$(pnpm exec wrangler preview --name "$NAME" --json | jq -er '.preview.urls[0]')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Comment preview URL
         env:
           GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
         run: |
-          url=$(grep -oE "https://$NAME-[a-z0-9.-]+\.workers\.dev" preview.txt | head -1)
-          gh pr comment "${{ github.event.pull_request.number }}" --edit-last --create-if-none --body "Preview: $url"
+          gh pr comment "${{ github.event.pull_request.number }}" --edit-last --create-if-none --body "Preview: $URL"

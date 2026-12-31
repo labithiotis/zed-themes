@@ -37,7 +37,7 @@
         "useTailwindSortedClasses": { "level": "error", "fix": "safe" }
       },
       "style": { "noInlineStyles": "error" },
-      "suspicious": { "noArrayIndexKey": "off", "noExplicitAny": "error" }
+      "suspicious": { "noExplicitAny": "error" }
     }
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },

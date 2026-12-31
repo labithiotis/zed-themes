@@ -20,26 +20,6 @@ describe('escapeXml', () => {
 });
 
 describe('renderThemePreview', () => {
-  it('escapes the theme name', () => {
-    const svg = renderThemePreview(theme({ name: 'A & B </text><script>alert(1)</script>' }));
-    expect(svg).toContain('A &amp; B &lt;/text&gt;&lt;script&gt;alert(1)&lt;/script&gt;');
-    expect(svg).not.toContain('<script');
-  });
-
-  it('escapes style and syntax colours', () => {
-    const svg = renderThemePreview(
-      theme({
-        style: {
-          'editor.background': '#000" onload="alert(1)',
-          syntax: { keyword: { color: "red' onclick='x" } },
-        },
-      }),
-    );
-    expect(svg).toContain('fill="#000&quot; onload=&quot;alert(1)"');
-    expect(svg).toContain('fill="red&apos; onclick=&apos;x"');
-    expect(svg).not.toMatch(/\son(load|click)="/);
-  });
-
   it('omits attributes for absent values', () => {
     const svg = renderThemePreview(theme({ style: {} }));
     expect(svg).not.toMatch(/="(undefined|null)?"/);

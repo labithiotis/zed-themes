@@ -111,6 +111,7 @@ function ThemeSelect({ className }: { className: string }) {
       </SelectTrigger>
       <SelectContent>
         {themes?.map(({ name }, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat while editing
           <SelectItem key={`${name}-${index}`} value={`${index}`}>
             {name}
           </SelectItem>

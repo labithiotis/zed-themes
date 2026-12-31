@@ -23,6 +23,7 @@ export function ThemeCarousel({ theme, eager }: Props) {
         onScroll={({ currentTarget }) => setSlide(Math.round(currentTarget.scrollLeft / currentTarget.clientWidth))}
       >
         {theme.variants.map((variant, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: variant names can repeat and their order never changes
           <ThemeSlide key={`${variant.name}-${index}`} theme={theme} variant={variant} eager={eager && index === 0} />
         ))}
       </div>

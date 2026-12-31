@@ -13,6 +13,13 @@ const SERVER_CARDS = 24;
 export const Route = createFileRoute('/')({
   validateSearch: parseHomeSearch,
   loader: () => getHomeThemes(),
+  // Browsers revalidate, so a page never points at the assets of an old deployment. The edge serves its own copy and
+  // refreshes it in the background.
+  headers: ({ loaderData }) =>
+    loaderData && {
+      'cache-control': 'public, max-age=0, must-revalidate',
+      'cloudflare-cdn-cache-control': 'public, max-age=300, stale-while-revalidate=86400',
+    },
   staleTime: 5 * 60_000,
   component: Home,
 });

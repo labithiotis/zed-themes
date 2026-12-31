@@ -9,19 +9,7 @@ test('toggles dark mode', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('class', 'dark');
 });
 
-// test('can download a theme', async ({ page }) => {
-//   await page.goto('/themes');
-//   const downloadPromise = page.waitForEvent('download');
-
-//   const firstTheme = page.getByTestId('theme').first();
-//   const themeName = await firstTheme.getAttribute('data-theme-name');
-
-//   await page.getByLabel(`Download ${themeName} theme`).click();
-//   const download = await downloadPromise;
-//   expect(download.suggestedFilename()).toBe(`${themeName}.json`.toLowerCase());
-// });
-
-test('navigtes to preview theme', async ({ page }) => {
+test('navigates to preview theme', async ({ page }) => {
   await page.goto('/');
 
   const firstTheme = page.getByTestId('theme').first();

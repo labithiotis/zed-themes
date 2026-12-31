@@ -2,7 +2,6 @@ import { env } from 'cloudflare:workers';
 import { auth } from '@clerk/tanstack-react-start/server';
 import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { setResponseHeader } from '@tanstack/react-start/server';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import { db } from '~/db/index.server';
@@ -16,12 +15,6 @@ const SHARE_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 export const getHomeThemes = createServerFn({ method: 'GET' }).handler(async () => {
   const [themes, lastSynced] = await Promise.all([listThemes(), getLastSynced()]);
-
-  // During SSR these also become the headers of the home page. Browsers revalidate so that a cached page never points
-  // at assets from an old deployment; the edge serves its copy and refreshes it in the background.
-  setResponseHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-  setResponseHeader('Cloudflare-CDN-Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
-
   return { themes, lastSynced };
 });
 

@@ -43,7 +43,10 @@ The site is a [TanStack Start](https://tanstack.com/start) app on Cloudflare Wor
 ## Deploying
 
 Merging to `main` applies D1 migrations and deploys the Worker. Set each name under `secrets.required` in
-`wrangler.jsonc` once with `pnpm exec wrangler secret put <NAME>`.
+`wrangler.jsonc` once with `pnpm exec wrangler secret put <NAME>`. A deploy fails while one is missing.
+
+The GitHub repository needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, plus an optional `SENTRY_AUTH_TOKEN` for
+readable stack traces.
 
 Add the `preview` label to a pull request to deploy it with its own URL and the preview database. Previews read their
-secrets from `pnpm exec wrangler preview base-config secret put <NAME>`.
+secrets from `pnpm exec wrangler preview base-config secret put <NAME>`. The sync does not update the preview database.

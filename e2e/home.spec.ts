@@ -32,6 +32,10 @@ test('only pages without visitor data can be cached', async ({ request }) => {
   expect(home.headers()['cloudflare-cdn-cache-control']).toContain('public');
   expect(await home.text()).not.toContain('__clerk_ssr_state');
 
+  for (const path of ['/', '/sitemap.xml', '/themes/preview.svg?id=unknown']) {
+    expect(Object.keys((await request.get(path)).headers()).join(), path).not.toContain('clerk');
+  }
+
   for (const path of ['/users/themes', '/themes/edit', '/themes/unknown-theme']) {
     const response = await request.get(path);
     expect(response.headers()['cache-control'], path).toBe('private, no-store');

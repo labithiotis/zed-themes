@@ -2,6 +2,7 @@ import { syncStats, themes } from 'drizzle/schema';
 import { asc, eq, desc as orderDesc, sql } from 'drizzle-orm';
 import { db } from '~/db/index.server';
 import type { ThemeSummary, ThemeVariant } from '~/types';
+import { isValidColor } from '~/utils/color';
 
 // Full theme files add up to tens of megabytes, so SQLite extracts the few fields the list needs.
 const variants = sql`(
@@ -11,7 +12,16 @@ const variants = sql`(
     'background', value ->> '$.style.background'
   ))
   FROM json_each(${themes.theme}, '$.themes')
-)`.mapWith((json: string): ThemeVariant[] => JSON.parse(json));
+  WHERE type = 'object'
+)`.mapWith((json: string) =>
+  JSON.parse(json).map(
+    (variant: ThemeVariant): ThemeVariant => ({
+      ...variant,
+      // The background ends up in a style attribute, where any other text could add CSS of its own.
+      background: isValidColor(variant.background) ? variant.background : null,
+    }),
+  ),
+);
 
 const summaryColumns = {
   id: themes.id,
@@ -37,7 +47,10 @@ export function listUserThemes(userId: string): Promise<ThemeSummary[]> {
 }
 
 export async function getLastSynced() {
-  const stats = await db.query.syncStats.findFirst({ orderBy: orderDesc(syncStats.syncedAt) });
+  const stats = await db.query.syncStats.findFirst({
+    where: eq(syncStats.status, 'success'),
+    orderBy: orderDesc(syncStats.syncedAt),
+  });
   return stats?.syncedAt ?? null;
 }
 

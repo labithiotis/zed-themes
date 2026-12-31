@@ -12,6 +12,11 @@ function parseRepo(url: string): Repo | undefined {
   return owner && name ? { owner, name: name.replace(/\.git$/, '') } : undefined;
 }
 
+type GraphQLError = { type: string; message: string };
+
+// Retrying does not bring back a deleted or blocked repository. Anything else, such as a timeout, fails the batch.
+const PERMANENT_ERRORS = new Set(['NOT_FOUND', 'FORBIDDEN']);
+
 /** Runs one GraphQL query with a selection per repository. Missing repositories come back as null. */
 async function queryRepos<T>(token: string, selections: { repo: Repo; fields: string }[]): Promise<(T | null)[]> {
   if (selections.length === 0) return [];
@@ -27,8 +32,9 @@ async function queryRepos<T>(token: string, selections: { repo: Repo; fields: st
   });
   if (!response.ok) throw new Error(`GitHub GraphQL returned ${response.status}`);
 
-  const { data, errors } = await response.json<{ data?: Record<string, T | null>; errors?: { message: string }[] }>();
-  if (!data) throw new Error(`GitHub GraphQL failed: ${errors?.[0]?.message}`);
+  const { data, errors } = await response.json<{ data?: Record<string, T | null>; errors?: GraphQLError[] }>();
+  const failure = errors?.find(({ type }) => !PERMANENT_ERRORS.has(type));
+  if (failure || !data) throw new Error(`GitHub GraphQL failed: ${failure?.message}`);
   return selections.map((_, index) => data[`r${index}`] ?? null);
 }
 
@@ -36,6 +42,7 @@ async function queryRepos<T>(token: string, selections: { repo: Repo; fields: st
 async function fetchRawFile({ owner, name }: Repo, file: string) {
   const url = `https://raw.githubusercontent.com/${owner}/${name}/HEAD/themes/${encodeURIComponent(file)}`;
   const response = await fetch(url);
+  if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`GitHub returned ${response.status} for ${url}`);
   return response.text();
 }
@@ -43,7 +50,11 @@ async function fetchRawFile({ owner, name }: Repo, file: string) {
 function parseThemeFamily(text: string): ThemeFamilyContent | undefined {
   try {
     const family = json5.parse(text);
-    return Array.isArray(family?.themes) ? family : undefined;
+    const variants: unknown = family?.themes;
+    // The full schema is too strict here: published extensions often have small mistakes that Zed ignores.
+    const isTheme =
+      Array.isArray(variants) && variants.length > 0 && variants.every((v) => typeof v?.name === 'string');
+    return isTheme ? family : undefined;
   } catch {
     return undefined;
   }

@@ -11,7 +11,9 @@ import { TokenHighlightProvider } from '~/providers/tokenHighlight';
 import { themeValidator } from '~/utils/themeValidator';
 
 export const Route = createFileRoute('/themes/$themeId')({
-  validateSearch: ({ name }: Record<string, unknown>): { name?: string } => ({ name: name ? String(name) : undefined }),
+  validateSearch: ({ name }: Record<string, unknown>): { name?: string } => ({
+    name: typeof name === 'string' ? name : undefined,
+  }),
   loader: ({ params }) => getThemePage({ data: params.themeId }),
   component: ThemePage,
 });

@@ -47,7 +47,7 @@ function stubGitHub(...responses: object[]) {
 it('saves the first JSON file of each repository, including JSON with comments', async () => {
   const fetchMock = stubGitHub(
     { r0: listing('readme.md', 'main.json', 'other.json') },
-    { r0: { object: { text: '{ "name": "Main", "themes": [], /* note */ }', isTruncated: false } } },
+    { r0: { object: { text: '{ "name": "Main", "themes": [{ "name": "Dark" }], /* note */ }', isTruncated: false } } },
   );
 
   expect(await syncExtensions(db, 'token', [extension('solar')])).toBe(1);
@@ -71,7 +71,7 @@ it('downloads files that are too large for GraphQL', async () => {
     { r0: listing('big one.json') },
     { r0: { object: { text: '{ "the', isTruncated: true } } },
   );
-  fetchMock.mockResolvedValueOnce(new Response('{ "themes": [] }'));
+  fetchMock.mockResolvedValueOnce(new Response('{ "themes": [{ "name": "Dark" }] }'));
 
   expect(await syncExtensions(db, 'token', [extension('solar')])).toBe(1);
   expect(fetchMock).toHaveBeenLastCalledWith('https://raw.githubusercontent.com/zed/solar/HEAD/themes/big%20one.json');
@@ -81,7 +81,7 @@ it('skips repositories that are missing, have no themes or have an unreadable fi
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   stubGitHub(
     { r0: null, r1: { stargazerCount: 1, object: null }, r2: listing('broken.json'), r3: listing('good.json') },
-    { r0: { object: { text: '{ nope' } }, r1: { object: { text: '{ "themes": [] }' } } },
+    { r0: { object: { text: '{ nope' } }, r1: { object: { text: '{ "themes": [{ "name": "Dark" }] }' } } },
   );
 
   const extensions = ['gone', 'empty', 'broken', 'good'].map(extension);
@@ -89,7 +89,23 @@ it('skips repositories that are missing, have no themes or have an unreadable fi
   expect(await db.select({ id: themes.id }).from(themes)).toEqual([{ id: 'good' }]);
 });
 
-it('fails the batch when GitHub fails, so the Workflow retries it', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 502 })));
-  await expect(syncExtensions(db, 'token', [extension('solar')])).rejects.toThrow('502');
+it('ignores deleted repositories but fails the batch on temporary GitHub errors, so the Workflow retries it', async () => {
+  const respond = (type: string) => {
+    const body = { data: { r0: null }, errors: [{ type, message: `${type} error` }] };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)));
+    return syncExtensions(db, 'token', [extension('solar')]);
+  };
+
+  expect(await respond('NOT_FOUND')).toBe(0);
+  await expect(respond('RATE_LIMITED')).rejects.toThrow('RATE_LIMITED error');
+});
+
+it('never overwrites a theme published by a user', async () => {
+  const mine = { id: 'solar', name: 'Mine', author: 'Me', versionHash: '1', userId: 'user', bundled: false };
+  const theme = { id: 'solar', name: 'Mine', author: 'Me', themes: [] };
+  await db.insert(themes).values({ ...mine, updatedDate: new Date(0), theme });
+  stubGitHub({ r0: listing('a.json') }, { r0: { object: { text: '{ "themes": [{ "name": "Dark" }] }' } } });
+
+  await syncExtensions(db, 'token', [extension('solar')]);
+  expect(await db.select().from(themes)).toMatchObject([mine]);
 });

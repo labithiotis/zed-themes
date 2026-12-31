@@ -13,8 +13,7 @@ export type HomeSearch = { search?: string; order?: ThemeOrder };
 
 export function parseHomeSearch({ search, order }: Record<string, unknown>): HomeSearch {
   return {
-    // The router parses JSON-like values, so a search for "1984" arrives as a number.
-    search: search ? String(search) : undefined,
+    search: typeof search === 'string' && search ? search : undefined,
     order: typeof order === 'string' && Object.hasOwn(orderOptions, order) ? (order as ThemeOrder) : undefined,
   };
 }
