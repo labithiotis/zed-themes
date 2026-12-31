@@ -29,12 +29,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
-      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      USE_1PASSWORD: false
+      # Pull requests from forks and Dependabot have no access to the Clerk keys. They only run the build.
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY || 'unavailable' }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY || 'unavailable' }}
     steps:
-      # Pull requests from forks and Dependabot have no access to the Clerk keys.
       - id: keys
-        run: echo "available=${{ env.CLERK_SECRET_KEY != '' }}" >> "$GITHUB_OUTPUT"
+        run: echo "available=${{ env.CLERK_SECRET_KEY != 'unavailable' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -68,6 +69,7 @@ jobs:
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
       NAME: pr-${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
@@ -82,7 +84,8 @@ jobs:
       - id: preview
         shell: bash
         run: |
-          url=$(pnpm exec wrangler preview --name "$NAME" --json | jq -er '.preview.urls[0]')
+          # varlock prints a line of its own before the JSON.
+          url=$(pnpm exec varlock-wrangler preview --name "$NAME" --json | sed -n '/^{/,$p' | jq -er '.preview.urls[0]')
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Comment preview URL
         env:

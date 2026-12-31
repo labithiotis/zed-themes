@@ -1,10 +1,10 @@
-import { env } from 'cloudflare:workers';
 import { auth } from '@clerk/tanstack-react-start/server';
 import { createRouteHandler, createUploadthing, type FileRouter, UploadThingError, UTApi } from 'uploadthing/server';
+import { ENV } from 'varlock/env';
 import { z } from 'zod';
 import { clearUserPrefs, getUserPrefs, setUserPrefs } from '~/utils/userPrefs.server';
 
-const config = { token: env.UPLOADTHING_TOKEN, logLevel: 'Error' } as const;
+const config = { token: ENV.UPLOADTHING_TOKEN, logLevel: 'Error' } as const;
 const createUpload = createUploadthing();
 
 const uploadRouter = {

@@ -23,6 +23,6 @@
     "types": ["vite/client", "vite-plugin-svgr/client", "node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["app", "dev", "drizzle", "e2e", "*.config.ts", "worker-configuration.d.ts"],
+  "include": ["app", "dev", "drizzle", "e2e", "*.config.ts", "env.d.ts", "worker-configuration.d.ts"],
   "exclude": ["app/languages/examples", "dist", "node_modules"]
 }

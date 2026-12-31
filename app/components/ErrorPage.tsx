@@ -1,11 +1,11 @@
-import { captureException } from '@sentry/react';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { reportError } from '~/utils/reportError';
 import { FullPageMessage } from './FullPageMessage';
 
 export function ErrorPage({ error }: ErrorComponentProps) {
   useEffect(() => {
-    captureException(error);
+    reportError(error);
   }, [error]);
 
   return (

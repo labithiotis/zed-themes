@@ -9,10 +9,6 @@
   "upload_source_maps": true,
   // Edge cache in front of the Worker. Routes opt in with Cache-Control, see app/server.ts.
   "cache": { "enabled": true },
-  // The publishable key is not secret, but it has to match the secret key of the same environment.
-  "secrets": {
-    "required": ["CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY", "UPLOADTHING_TOKEN", "GITHUB_TOKEN"]
-  },
   "d1_databases": [
     {
       "binding": "db",

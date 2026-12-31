@@ -1,9 +1,0 @@
-# Get test keys by signing up to Clerk: https://clerk.com
-CLERK_PUBLISHABLE_KEY=pk_test_<KEY>
-CLERK_SECRET_KEY=sk_test_<KEY>
-
-# Only for uploading preview backgrounds: https://uploadthing.com
-UPLOADTHING_TOKEN=<KEY>
-
-# Only for syncing themes. A token without any scopes is enough: https://github.com/settings/tokens
-GITHUB_TOKEN=<KEY>

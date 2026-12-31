@@ -1,10 +1,9 @@
-import * as Sentry from '@sentry/react';
 import { StartClient } from '@tanstack/react-start/client';
 import { StrictMode, startTransition } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import { sentryOptions } from './utils/sentry';
+import { reportError, startErrorReporting } from './utils/reportError';
 
-Sentry.init(sentryOptions);
+startErrorReporting();
 
 startTransition(() => {
   hydrateRoot(
@@ -12,10 +11,7 @@ startTransition(() => {
     <StrictMode>
       <StartClient />
     </StrictMode>,
-    {
-      onCaughtError: Sentry.reactErrorHandler(),
-      onUncaughtError: Sentry.reactErrorHandler(),
-      onRecoverableError: Sentry.reactErrorHandler(),
-    },
+    // Errors caught by a boundary are reported by ErrorPage.
+    { onUncaughtError: reportError, onRecoverableError: reportError },
   );
 });

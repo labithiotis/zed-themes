@@ -1,15 +1,13 @@
 import { ClerkProvider } from '@clerk/tanstack-react-start';
 import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router';
 import { type ReactNode, useEffect } from 'react';
-import { getClerkPublishableKey } from '~/api/themes.functions';
+import { ENV } from 'varlock/env';
 import { Toaster } from '~/components/ui/toaster';
 import { TooltipProvider } from '~/components/ui/tooltip';
 import { colorSchemeScript, followSystemColorScheme } from '~/providers/colorScheme';
 import stylesheet from '../tailwind.css?url';
 
 export const Route = createRootRoute({
-  loader: () => getClerkPublishableKey(),
-  staleTime: Number.POSITIVE_INFINITY,
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -52,11 +50,10 @@ function Document({ children }: { children: ReactNode }) {
 }
 
 function Root() {
-  const publishableKey = Route.useLoaderData();
   useEffect(followSystemColorScheme, []);
 
   return (
-    <ClerkProvider publishableKey={publishableKey}>
+    <ClerkProvider publishableKey={ENV.CLERK_PUBLISHABLE_KEY}>
       <TooltipProvider>
         <Outlet />
       </TooltipProvider>

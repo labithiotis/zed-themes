@@ -1,5 +1,4 @@
 import { IoBug } from 'react-icons/io5';
-import { sentryOptions } from '~/utils/sentry';
 import { SideDownloadButton } from './SideDownloadButton';
 import { SideEditButton } from './SideEditButton';
 import { SideSaveButton } from './SideSaveButton';
@@ -44,23 +43,14 @@ function SideLinks() {
       >
         Support ♥
       </a>
-      <button
-        type="button"
-        className={`flex cursor-pointer items-center justify-center ${linkStyles}`}
-        onClick={openFeedback}
+      <a
+        className={`flex items-center justify-center ${linkStyles}`}
+        href="https://github.com/labithiotis/zed-themes/issues"
+        target="_blank"
+        rel="noopener noreferrer"
       >
         Report <IoBug className="ml-1" />
-      </button>
+      </a>
     </div>
   );
-}
-
-async function openFeedback() {
-  if (!sentryOptions.enabled) {
-    window.open('https://github.com/labithiotis/zed-themes/issues', '_blank');
-    return;
-  }
-
-  const { openFeedbackForm } = await import('~/utils/feedback');
-  await openFeedbackForm();
 }
