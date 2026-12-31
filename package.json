@@ -19,7 +19,6 @@
     "db:migrate:preview": "wrangler d1 migrations apply zed_themes_preview --config drizzle/preview.jsonc --remote",
     "db:migrate:prod": "wrangler d1 migrations apply zed_themes --remote",
     "db:studio:local": "drizzle-kit studio",
-    "db:studio:prod": "export $(xargs < .env.drizzle) && drizzle-kit studio",
     "deploy": "ENV=production pnpm build && pnpm deploy:worker",
     "deploy:worker": "ENV=production varlock-wrangler deploy",
     "dev": "vite dev",
