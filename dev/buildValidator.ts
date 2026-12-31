@@ -4,15 +4,12 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
-import standaloneCode from 'ajv/dist/standalone';
-import themeFamilySchema from './themeFamily.json';
-
-const __dirname = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
+import standaloneCode from 'ajv/dist/standalone/index.js';
+import themeFamilySchema from './themeFamily.json' with { type: 'json' };
 
 const ajv = new Ajv({ code: { source: true, esm: true } });
 const validate = ajv.compile(themeFamilySchema);
 const moduleCode = standaloneCode(ajv, validate);
 
-fs.writeFileSync(path.resolve(__dirname, '../app/utils/themeValidatorAjv.mjs'), moduleCode);
+fs.writeFileSync(path.resolve(import.meta.dirname, '../app/utils/themeValidatorAjv.mjs'), moduleCode);

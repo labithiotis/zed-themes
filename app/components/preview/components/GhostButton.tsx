@@ -6,5 +6,5 @@ type Props = PropsWithChildren<{
 }>;
 
 export function GhostButton({ hidden, ...props }: Props) {
-  return <span className={`ghost-button${hidden ? ' ghost-button-hidden' : ''}`} {...props} />;
+  return <span className={`ghost-button${hidden ? 'ghost-button-hidden' : ''}`} {...props} />;
 }

@@ -12,7 +12,7 @@ export function TerminalTabs() {
       style={{ backgroundColor: cssVarStyleToken('tab_bar.background') }}
     >
       <div
-        className="flex items-center gap-2 pl-4 pr-2"
+        className="flex items-center gap-2 pr-2 pl-4"
         data-token="style.tab.active_background"
         style={{ backgroundColor: cssVarStyleToken('tab.active_background') }}
       >
@@ -27,7 +27,7 @@ export function TerminalTabs() {
         </GhostButton>
       </div>
       <div
-        className="flex items-center gap-2 border-b border-l pl-4 pr-2"
+        className="flex items-center gap-2 border-b border-l pr-2 pl-4"
         data-token="style.tab.inactive_background"
         style={{
           borderColor: cssVarStyleToken('border'),

@@ -11,9 +11,9 @@ export function Header() {
         backgroundColor: cssVarStyleToken('title_bar.background'),
       }}
     >
-      <span className="h-[10px] w-[10px] rounded-full" style={{ backgroundColor: 'grey' }} />
-      <span className="h-[10px] w-[10px] rounded-full" style={{ backgroundColor: 'grey' }} />
-      <span className="h-[10px] w-[10px] rounded-full" style={{ backgroundColor: 'grey' }} />
+      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'grey' }} />
+      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'grey' }} />
+      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'grey' }} />
       <span className="rounded-md p-1 text-sm" data-token="style.text" style={{ color: cssVarStyleToken('text') }}>
         zed
       </span>

@@ -7,14 +7,15 @@ import MagnifyingGlassIcon from '~/assets/icons/magnifying_glass.svg?react';
 import ReplaceIcon from '~/assets/icons/replace.svg?react';
 import SelectAllIcon from '~/assets/icons/select_all.svg?react';
 import WordSearchIcon from '~/assets/icons/word_search.svg?react';
-import { languagePacks, useLanguage } from '~/providers/language';
+import { languagePacks } from '~/languages';
+import { useLanguage } from '~/providers/language';
 import { cssVarStyleToken } from '~/utils/cssVarTokens';
 import { GhostButton } from './GhostButton';
 
 export function Breadcrumbs() {
   const language = useLanguage((s) => s.language);
 
-  const Breadcrumbs = languagePacks[language ?? 'tsx'].breadcrumbs;
+  const Breadcrumbs = languagePacks[language].breadcrumbs;
 
   return (
     <div
@@ -49,7 +50,7 @@ export function Breadcrumbs() {
           </GhostButton>
         </div>
       </div>
-      <div id="editor-search" className="flex justify-between pb-2 pl-2 pr-1 pt-1">
+      <div id="editor-search" className="flex justify-between pt-1 pr-1 pb-2 pl-2">
         <div className="flex flex-1 items-center gap-2">
           <div
             className="flex items-center gap-2 rounded-lg border px-2 py-1"
@@ -60,7 +61,7 @@ export function Breadcrumbs() {
               <MagnifyingGlassIcon style={{ color: cssVarStyleToken('text') }} />
             </span>
             <input
-              className="placeholder-color bg-transparent text-sm outline-none"
+              className="placeholder-color bg-transparent text-sm outline-hidden"
               placeholder="Search (↑/↓ for previous/next query)"
               style={{
                 '--placeholder-color': cssVarStyleToken('text.muted'),

@@ -23,15 +23,9 @@ export function ScrollbarMakers({ lineCount }: { lineCount: number }) {
   );
 }
 
-function ScrollbarDiffs({
-  height,
-  lineCount,
-}: {
-  height: string;
-  lineCount: number;
-}) {
+function ScrollbarDiffs({ height, lineCount }: { height: string; lineCount: number }) {
   return (
-    <div className="z-2 absolute bottom-0 right-0 top-0">
+    <div className="absolute top-0 right-0 bottom-0 z-2">
       {new Array(lineCount).fill(1).map((_, line) => (
         <ScrollbarDiffLine key={`scrollbar-diffs-${line.toString()}`} height={height} line={line} />
       ))}
@@ -54,7 +48,7 @@ function ScrollbarDiffLine({ height, line }: { height: string; line: number }) {
   }
 
   return (
-    <div className="block w-[10px]" data-token={token} style={{ height, backgroundColor }}>
+    <div className="block w-2.5" data-token={token} style={{ height, backgroundColor }}>
       &nbsp;
     </div>
   );
@@ -63,15 +57,9 @@ function ScrollbarDiffLine({ height, line }: { height: string; line: number }) {
 const INFO_ERROR = [0, 4, 18];
 const INFO_INFO = [2, 15];
 
-function ScrollbarInfo({
-  height,
-  lineCount,
-}: {
-  height: string;
-  lineCount: number;
-}) {
+function ScrollbarInfo({ height, lineCount }: { height: string; lineCount: number }) {
   return (
-    <div className="z-2 absolute bottom-0 right-0 top-0">
+    <div className="absolute top-0 right-0 bottom-0 z-2">
       {new Array(lineCount).fill(1).map((_, line) => (
         <ScrollbarInfoLine key={`scrollbar-info-${line.toString()}`} height={height} line={line} />
       ))}
@@ -91,8 +79,8 @@ function ScrollbarInfoLine({ height, line }: { height: string; line: number }) {
   }
 
   return (
-    <div className="flex w-[10px] items-center" style={{ height }}>
-      <div className="h-[1px]" data-token={token} style={{ backgroundColor }}>
+    <div className="flex w-2.5 items-center" style={{ height }}>
+      <div className="h-px" data-token={token} style={{ backgroundColor }}>
         &nbsp;
       </div>
     </div>

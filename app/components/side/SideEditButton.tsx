@@ -1,19 +1,14 @@
-import { useNavigate } from '@remix-run/react';
-import { useCallback } from 'react';
+import { Link } from '@tanstack/react-router';
 import { RxPencil1 } from 'react-icons/rx';
 import { Button } from '../ui/button';
 
 export function SideEditButton() {
-  const navigate = useNavigate();
-
-  const edit = useCallback(() => {
-    navigate('/themes/edit');
-  }, [navigate]);
-
   return (
-    <Button size="sm" variant="outline" onClick={edit} className="flex-1 flex gap-1 items-center">
-      <RxPencil1 />
-      <span>Edit this theme</span>
+    <Button size="sm" variant="outline" className="flex flex-1 items-center gap-1" asChild>
+      <Link to="/themes/$themeId" params={{ themeId: 'edit' }}>
+        <RxPencil1 />
+        <span>Edit this theme</span>
+      </Link>
     </Button>
   );
 }

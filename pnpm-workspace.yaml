@@ -1,0 +1,10 @@
+savePrefix: ""
+allowBuilds:
+  "@clerk/shared": false
+  "@sentry/cli": true
+  better-sqlite3: true
+  esbuild: true
+  lefthook: true
+  msgpackr-extract: false
+  sharp: true
+  workerd: true

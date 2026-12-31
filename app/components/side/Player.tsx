@@ -73,14 +73,19 @@ function PlayerToken({
   }, [clearHighlightedToken]);
 
   return (
-    <div className="flex flex-col px-2 py-1" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+    <fieldset
+      className="flex min-w-0 flex-col px-2 py-1"
+      aria-label={token}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <div className="flex flex-row items-center gap-2">
         <button
           type="button"
           className={cn(
-            'color-preview h-9 min-h-9 w-9 min-w-9 rounded border outline-none active:translate-y-[0px] active:scale-100',
+            'color-preview h-9 min-h-9 w-9 min-w-9 rounded border outline-hidden active:translate-y-0 active:scale-100',
             {
-              'cursor-pointer hover:scale-[1.05] hover:pb-[1px] hover:translate-y-[-1px]': edit,
+              'cursor-pointer hover:-translate-y-px hover:scale-105 hover:pb-px': edit,
             },
           )}
           style={{
@@ -108,7 +113,7 @@ function PlayerToken({
               <TokenInput
                 value={player[token] ?? ''}
                 className={cn(
-                  'border-1 h-[22px] w-full rounded border border-solid border-transparent bg-transparent px-1 text-zinc-600 outline-none focus:border-zinc-400 focus:text-black dark:text-zinc-500 dark:focus:border-zinc-500 dark:focus:text-white',
+                  'h-5.5 w-full rounded border border border-solid border-transparent bg-transparent px-1 text-zinc-600 outline-hidden focus:border-zinc-400 focus:text-black dark:text-zinc-500 dark:focus:border-zinc-500 dark:focus:text-white',
                   {
                     'cursor-pointer hover:border-zinc-300 hover:bg-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800':
                       edit,
@@ -132,6 +137,6 @@ function PlayerToken({
           />
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

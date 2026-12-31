@@ -6,15 +6,15 @@ const URL = 'https://zed.dev/theme-builder?ref=zed-themes.com';
 
 export function AnnouncementBanner() {
   return (
-    <div className="fixed top-0 w-full bg-zed-600 text-white py-2 px-4 text-center text-sm z-30">
-      <div className="flex items-center justify-center gap-2 flex-wrap">
+    <div className="bg-zed-600 fixed top-0 z-30 w-full px-4 py-2 text-center text-sm text-white">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <span>Zed now has an official Theme Builder!</span>
         <Dialog>
           <DialogTrigger asChild>
             <Button
               size="xs"
               variant="ghost"
-              className="text-white hover:text-white hover:bg-zed-700 underline underline-offset-2"
+              className="hover:bg-zed-700 text-white underline underline-offset-2 hover:text-white"
             >
               Learn more
             </Button>
@@ -29,7 +29,7 @@ export function AnnouncementBanner() {
                 Zed team.
               </p>
               <p>We recommend migrating your themes to the official builder. You can do this by:</p>
-              <ol className="list-decimal list-inside space-y-2 text-sm">
+              <ol className="list-inside list-decimal space-y-2 text-sm">
                 <li>Download your themes from Zed Themes</li>
                 <li>
                   Import them into the{' '}
@@ -43,10 +43,10 @@ export function AnnouncementBanner() {
                   </a>
                 </li>
               </ol>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 Zed Themes will remain active but is no longer being actively developed.
               </p>
-              <Button asChild className="mt-2 bg-zed-600 hover:bg-zed-700">
+              <Button asChild className="bg-zed-600 hover:bg-zed-700 mt-2">
                 <a href={URL} target="_blank" rel="noopener noreferrer">
                   Go to Zed Theme Builder
                   <ExternalLink className="ml-2 h-4 w-4" />
@@ -55,7 +55,7 @@ export function AnnouncementBanner() {
             </div>
           </DialogContent>
         </Dialog>
-        <Button asChild size="xs" className="bg-white text-zed-700 hover:bg-zed-100">
+        <Button asChild size="xs" className="text-zed-700 hover:bg-zed-100 bg-white">
           <a href={URL} target="_blank" rel="noopener noreferrer">
             Try it now
             <ExternalLink className="ml-1 h-3 w-3" />

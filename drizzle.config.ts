@@ -5,7 +5,9 @@ import { defineConfig } from 'drizzle-kit';
 function getLocalD1DB() {
   try {
     const basePath = path.resolve('.wrangler');
-    const dbFile = fs.readdirSync(basePath, { encoding: 'utf-8', recursive: true }).find((f) => f.endsWith('.sqlite'));
+    const dbFile = fs
+      .readdirSync(basePath, { encoding: 'utf-8', recursive: true })
+      .find((f) => /D1DatabaseObject\/[0-9a-f]+\.sqlite$/.test(f));
     if (!dbFile) {
       throw new Error(`.sqlite file not found in ${basePath}`);
     }

@@ -1,71 +1,56 @@
-import { useUser } from '@clerk/remix';
-import { useFetcher, useNavigate, useParams, useRouteLoaderData } from '@remix-run/react';
-import type { ErrorObject } from 'ajv';
-import { useEffect } from 'react';
+import { useUser } from '@clerk/tanstack-react-start';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { useState } from 'react';
 import { RxUpload } from 'react-icons/rx';
+import { saveTheme } from '~/api/themes.functions';
 import { useThemeStore } from '~/providers/theme';
-import type { RootData } from '~/root';
 import { getAuthor } from '~/utils/getAuthor';
+import type { ThemeError } from '~/utils/themeValidator';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
-import { useToast } from '../ui/use-toast';
+import { toast } from '../ui/use-toast';
+
+const failures = {
+  unauthorized: 'You must be logged in to save a theme.',
+  nameConflict: 'A theme with that name already exists.',
+  forbidden: 'You do not have permission to edit this theme.',
+  notFound: 'Theme not found.',
+  invalid: 'Invalid theme',
+};
 
 export function SideSaveButton() {
   const { user } = useUser();
-  const { toast } = useToast();
-  const { themeId } = useParams();
+  const { themeId } = useParams({ from: '/themes/$themeId' });
   const navigate = useNavigate();
-  const { userId } = useRouteLoaderData<RootData>('root') ?? {};
+  const [saving, setSaving] = useState(false);
   const themeFamily = useThemeStore((s) => s.themeFamily);
-  const fetcher = useFetcher<{ success: boolean; id: string; error?: string; errors?: ErrorObject[] }>({
-    key: themeId,
-  });
+  const isDraft = themeId === 'edit';
 
-  useEffect(() => {
-    if (fetcher.data?.success) {
-      toast({
-        variant: 'success',
-        description: '🎉 Theme has been published.',
-      });
-    }
-    if (fetcher.data?.error) {
-      toast({
-        variant: 'destructive',
-        description: (
-          <div className="flex flex-col gap-1">
-            <strong>{fetcher.data.error ?? 'An error occurred'}</strong>
-            {fetcher.data.errors?.map((error, index) => (
-              <div key={index}>
-                <strong>{error.instancePath}</strong>
-                <i> {error.message} </i>
-                <strong>{Object.values(error.params).join(', ')}</strong>
-              </div>
-            ))}
-          </div>
-        ),
-      });
-    }
-    if (fetcher.data?.id && (themeId === 'new' || themeId === 'edit')) {
-      navigate(`/themes/${fetcher.data.id}`);
-    }
-  }, [fetcher.data, toast, themeId, navigate]);
+  const publish = async () => {
+    setSaving(true);
+    try {
+      const theme = JSON.stringify({ ...themeFamily, author: getAuthor(user) });
+      const result = await saveTheme({ data: { id: isDraft ? undefined : themeId, theme } });
 
-  const publishTheme = () => {
-    const id = !themeId || themeId === 'new' || themeId === 'edit' ? '' : themeId;
-    fetcher.submit(
-      { id, theme: JSON.stringify({ ...themeFamily, author: getAuthor(user) }) },
-      { action: '/api/theme/save', method: 'POST' },
-    );
+      if (result.status === 'saved') {
+        toast({ variant: 'success', description: '🎉 Theme has been published.' });
+        if (isDraft) await navigate({ to: '/themes/$themeId', params: { themeId: result.id } });
+      } else {
+        const errors = result.status === 'invalid' ? result.errors : [];
+        toast({
+          variant: 'destructive',
+          description: <SaveErrors message={failures[result.status]} errors={errors} />,
+        });
+      }
+    } catch {
+      toast({ variant: 'destructive', description: 'Unable to publish theme.' });
+    }
+    setSaving(false);
   };
 
-  if (userId) {
+  if (user) {
     return (
-      <Button
-        size="sm"
-        className="flex-1 flex gap-1 items-center"
-        onClick={publishTheme}
-        loading={fetcher.state === 'submitting'}
-      >
+      <Button size="sm" className="flex flex-1 items-center gap-1" onClick={publish} loading={saving}>
         <RxUpload />
         <span>Publish</span>
       </Button>
@@ -75,12 +60,25 @@ export function SideSaveButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button size="sm" variant="secondary" disabled={true} className="flex-1 flex gap-1 items-center">
+        <Button size="sm" variant="secondary" disabled className="flex flex-1 items-center gap-1">
           <RxUpload />
           <span>Publish</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent>Sign in to publish</TooltipContent>
     </Tooltip>
+  );
+}
+
+function SaveErrors({ message, errors }: { message: string; errors: ThemeError[] }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <strong>{message}</strong>
+      {errors.map(({ path, message }) => (
+        <div key={path + message}>
+          <strong>{path}</strong> <i>{message}</i>
+        </div>
+      ))}
+    </div>
   );
 }

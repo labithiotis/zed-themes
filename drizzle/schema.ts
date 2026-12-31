@@ -1,5 +1,5 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { ThemeFamilyContent } from '~/themeFamily';
+import type { ThemeFamilyContent } from '../app/themeFamily';
 
 export const themes = sqliteTable(
   'themes',

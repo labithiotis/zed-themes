@@ -1,6 +1,6 @@
 import update from 'immutability-helper';
 import { temporal } from 'zundo';
-import { type StateCreator, create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import type {
   AppearanceContent,
   HighlightStyleContent,

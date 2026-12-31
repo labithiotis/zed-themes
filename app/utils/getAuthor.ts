@@ -1,4 +1,4 @@
-import type { useUser } from '@clerk/remix';
+import type { useUser } from '@clerk/tanstack-react-start';
 
 type User = ReturnType<typeof useUser>['user'];
 

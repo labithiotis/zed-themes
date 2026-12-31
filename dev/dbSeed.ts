@@ -1,49 +1,23 @@
-#!/usr/bin/env zx
+import { drizzle } from 'drizzle-orm/d1';
+import { getPlatformProxy } from 'wrangler';
+import { type DBTheme, syncStats, themes } from '../drizzle/schema.ts';
+import seedThemes from './dbSeedThemes.json' with { type: 'json' };
 
-import { $ } from 'zx';
-import dbSeedThemes from './dbSeedThemes.json';
+const { env, dispose } = await getPlatformProxy<Env>();
+const db = drizzle(env.db);
 
-$.verbose = false;
-
-for (const theme of dbSeedThemes) {
-  try {
-    console.log(`Adding ${theme.name} theme...`);
-    const sqlCmd = `
-      INSERT INTO themes (id, name, author, updatedDate, versionHash, bundled, repoUrl, repoStars, userId, theme, installCount)
-      VALUES ('${theme.id}', '${theme.name}', '${theme.author}', ${new Date(
-        theme.updatedDate,
-      ).getTime()}, '${theme.versionHash}', ${theme.bundled}, '${
-        theme.repoUrl
-      }', ${theme.repoStars}, NULL, '${JSON.stringify(theme.theme)}', ${theme.installCount})
-      ON CONFLICT (id) DO UPDATE
-      SET name = EXCLUDED.name,
-          author = EXCLUDED.author,
-          updatedDate = EXCLUDED.updatedDate,
-          versionHash = EXCLUDED.versionHash,
-          bundled = EXCLUDED.bundled,
-          repoUrl = EXCLUDED.repoUrl,
-          repoStars = EXCLUDED.repoStars,
-          userId = EXCLUDED.userId,
-          theme = EXCLUDED.theme,
-          installCount = EXCLUDED.installCount;
-    `;
-
-    await $`pnpm wrangler d1 execute zed_themes --command=${sqlCmd} --local`;
-  } catch (e) {
-    // ignore
-    console.error(e);
-  }
+for (const seed of seedThemes) {
+  const theme = { ...seed, updatedDate: new Date(seed.updatedDate), userId: null } as unknown as DBTheme;
+  await db.insert(themes).values(theme).onConflictDoUpdate({ target: themes.id, set: theme });
 }
 
-// Seed initial sync_stats record
-try {
-  console.log('Adding initial sync_stats record...');
-  const syncStatsCmd = `
-    INSERT INTO sync_stats (syncedAt, themesCount, extensionsCount, durationMs, status, errorMessage)
-    VALUES (${new Date().getTime()}, ${dbSeedThemes.length}, ${dbSeedThemes.length}, 0, 'success', NULL);
-  `;
-  await $`pnpm wrangler d1 execute zed_themes --command=${syncStatsCmd} --local`;
-  console.log('sync_stats seeded successfully');
-} catch (e) {
-  console.error('Failed to seed sync_stats:', e);
-}
+await db.insert(syncStats).values({
+  syncedAt: Date.now(),
+  themesCount: seedThemes.length,
+  extensionsCount: seedThemes.length,
+  durationMs: 0,
+  status: 'success',
+});
+
+console.log(`Seeded ${seedThemes.length} themes`);
+await dispose();

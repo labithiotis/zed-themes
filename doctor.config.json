@@ -1,0 +1,9 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "blocking": "error",
+  "warnings": false,
+  "share": false,
+  "verbose": true,
+  "ignore": { "files": ["app/languages/examples/**"] },
+  "rules": { "react-doctor/only-export-components": "off" }
+}

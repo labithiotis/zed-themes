@@ -3,8 +3,8 @@ import FolderIcon from '~/assets/icons/file_icons/folder.svg?react';
 import FolderOpenIcon from '~/assets/icons/file_icons/folder_open.svg?react';
 import RustIcon from '~/assets/icons/file_icons/rust.svg?react';
 import { Indent, LB, LP, RB, RP, SN, SP } from '~/components/preview/components/Code';
-import type { LanguagePack } from '~/providers/language';
 import { cssVarStyleToken, cssVarSyntaxColorToken } from '~/utils/cssVarTokens';
+import type { LanguagePack } from './index';
 
 let counter = 0;
 const key = () => counter++;

@@ -4,8 +4,8 @@ import FileIcon from '~/assets/icons/file_icons/file.svg?react';
 import FolderIcon from '~/assets/icons/file_icons/folder.svg?react';
 import FolderOpenIcon from '~/assets/icons/file_icons/folder_open.svg?react';
 import { Indent, LA, LB, LP, LSB, RA, RB, RP, RSB, SN, SP } from '~/components/preview/components/Code';
-import type { LanguagePack } from '~/providers/language';
 import { cssVarStyleToken, cssVarSyntaxColorToken } from '~/utils/cssVarTokens';
+import type { LanguagePack } from './index';
 
 let counter = 1;
 const key = () => counter++;

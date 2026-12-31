@@ -39,29 +39,18 @@ export const cssVarSyntaxStyleToken = (s: SyntaxTokens) => cssVarSyntaxToken(s, 
 
 export const cssVarSyntaxWeightToken = (s: SyntaxTokens) => cssVarSyntaxToken(s, cssSyntaxWeightToken);
 
-export function themeStyleToCssVars(style?: ThemeStyleContent): CSSProperties {
-  const cssStyleVars: CSSProperties = {};
+export function themeStyleToCssVars({ syntax, players: _players, ...style }: ThemeStyleContent = {}): CSSProperties {
+  const vars: CSSProperties = {};
 
-  if (style) {
-    for (const [key, value] of Object.entries(style)) {
-      if (key === 'players' || key === 'syntax') continue;
-      cssStyleVars[cssStyleToken(key)] = `${value}`;
-    }
-
-    if (style.syntax) {
-      for (const [key, syntax] of Object.entries(style.syntax)) {
-        if (syntax?.color) {
-          cssStyleVars[cssSyntaxColorToken(key)] = syntax.color;
-        }
-        if (syntax?.font_style) {
-          cssStyleVars[cssSyntaxStyleToken(key)] = syntax.font_style;
-        }
-        if (syntax?.font_weight) {
-          cssStyleVars[cssSyntaxWeightToken(key)] = syntax.font_weight;
-        }
-      }
-    }
+  for (const [key, value] of Object.entries(style)) {
+    vars[cssStyleToken(key)] = `${value}`;
   }
 
-  return cssStyleVars;
+  for (const [key, highlight] of Object.entries(syntax ?? {})) {
+    if (highlight.color) vars[cssSyntaxColorToken(key)] = highlight.color;
+    if (highlight.font_style) vars[cssSyntaxStyleToken(key)] = highlight.font_style;
+    if (highlight.font_weight) vars[cssSyntaxWeightToken(key)] = highlight.font_weight;
+  }
+
+  return vars;
 }

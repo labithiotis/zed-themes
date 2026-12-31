@@ -1,17 +1,17 @@
+import type { DBTheme } from 'drizzle/schema';
+import * as schema from 'drizzle/schema';
 import { eq } from 'drizzle-orm';
 import { type DrizzleD1Database, drizzle } from 'drizzle-orm/d1';
 import { migrate } from 'drizzle-orm/d1/migrator';
-import * as schema from 'drizzle/schema';
-import type { DBTheme } from 'drizzle/schema';
-import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { getPlatformProxy, type PlatformProxy } from 'wrangler';
 import { createThemeFamily } from '~/providers/themeFamily';
 import { deleteTheme, publishTheme } from './themeMutations.server';
 
 const OWNER = 'user_owner';
 const ATTACKER = 'user_attacker';
 
-let mf: Miniflare;
+let proxy: PlatformProxy<Env>;
 let db: DrizzleD1Database<typeof schema>;
 
 const family = (name: string) =>
@@ -37,12 +37,12 @@ function seed(row: Partial<DBTheme> & Pick<DBTheme, 'id' | 'name'>) {
 const getTheme = (id: string) => db.query.themes.findFirst({ where: eq(schema.themes.id, id) });
 
 beforeAll(async () => {
-  mf = new Miniflare({ modules: true, script: 'export default {}', d1Databases: { db: 'test-db' } });
-  db = drizzle(await mf.getD1Database('db'), { schema });
+  proxy = await getPlatformProxy<Env>({ persist: false });
+  db = drizzle(proxy.env.db, { schema });
   await migrate(db, { migrationsFolder: 'drizzle' });
 });
 
-afterAll(() => mf.dispose());
+afterAll(() => proxy.dispose());
 
 beforeEach(async () => {
   await db.delete(schema.themes);

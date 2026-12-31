@@ -1,4 +1,4 @@
-import seedThemes from '../dev/dbSeedThemes.json' assert { type: 'json' };
+import seedThemes from '../dev/dbSeedThemes.json' with { type: 'json' };
 
 export function getTestTheme() {
   const firstTheme = seedThemes[0];

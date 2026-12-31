@@ -1,6 +1,15 @@
 pre-commit:
-  commands:
-    check:
-      glob: "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}"
-      run: npx @biomejs/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+  piped: true
+  jobs:
+    - name: format
+      glob: "*.{js,ts,mjs,jsx,tsx,json,jsonc,css}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
+    - name: check
+      run: pnpm check
+
+commit-msg:
+  commands:
+    conventional:
+      run: 'grep -Eq "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: .+" {1}'
+      fail_text: "Use Conventional Commits: type(scope): subject"

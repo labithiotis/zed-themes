@@ -1,0 +1,95 @@
+import { themes } from 'drizzle/schema';
+import { type DrizzleD1Database, drizzle } from 'drizzle-orm/d1';
+import { migrate } from 'drizzle-orm/d1/migrator';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { getPlatformProxy, type PlatformProxy } from 'wrangler';
+import { syncExtensions } from './syncThemes';
+import type { Extension } from './zedExtensions';
+
+let proxy: PlatformProxy<Env>;
+let db: DrizzleD1Database;
+
+beforeAll(async () => {
+  proxy = await getPlatformProxy<Env>({ persist: false });
+  db = drizzle(proxy.env.db);
+  await migrate(db, { migrationsFolder: 'drizzle' });
+});
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await db.delete(themes);
+});
+
+afterAll(() => proxy.dispose());
+
+const extension = (id: string): Extension => ({
+  id,
+  name: `${id} Theme`,
+  version: '1.2.3',
+  authors: ["Pat O'Neil <pat@example.com>", 'Sam'],
+  repository: `https://github.com/zed/${id}.git`,
+  published_at: '2026-01-02T03:04:05Z',
+  download_count: 7,
+});
+
+const listing = (...names: string[]) => ({
+  stargazerCount: 3,
+  object: { entries: names.map((name) => ({ name, type: 'blob' })) },
+});
+
+function stubGitHub(...responses: object[]) {
+  const fetchMock = vi.fn();
+  for (const data of responses) fetchMock.mockResolvedValueOnce(Response.json({ data }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+it('saves the first JSON file of each repository, including JSON with comments', async () => {
+  const fetchMock = stubGitHub(
+    { r0: listing('readme.md', 'main.json', 'other.json') },
+    { r0: { object: { text: '{ "name": "Main", "themes": [], /* note */ }', isTruncated: false } } },
+  );
+
+  expect(await syncExtensions(db, 'token', [extension('solar')])).toBe(1);
+  expect(fetchMock.mock.calls[1]?.[1].body).toContain('HEAD:themes/main.json');
+  expect(await db.select().from(themes)).toMatchObject([
+    {
+      id: 'solar',
+      name: 'solar',
+      author: "Pat O'Neil, Sam",
+      updatedDate: new Date('2026-01-02T03:04:05Z'),
+      bundled: true,
+      repoStars: 3,
+      installCount: 7,
+      theme: { name: 'Main' },
+    },
+  ]);
+});
+
+it('downloads files that are too large for GraphQL', async () => {
+  const fetchMock = stubGitHub(
+    { r0: listing('big one.json') },
+    { r0: { object: { text: '{ "the', isTruncated: true } } },
+  );
+  fetchMock.mockResolvedValueOnce(new Response('{ "themes": [] }'));
+
+  expect(await syncExtensions(db, 'token', [extension('solar')])).toBe(1);
+  expect(fetchMock).toHaveBeenLastCalledWith('https://raw.githubusercontent.com/zed/solar/HEAD/themes/big%20one.json');
+});
+
+it('skips repositories that are missing, have no themes or have an unreadable file', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  stubGitHub(
+    { r0: null, r1: { stargazerCount: 1, object: null }, r2: listing('broken.json'), r3: listing('good.json') },
+    { r0: { object: { text: '{ nope' } }, r1: { object: { text: '{ "themes": [] }' } } },
+  );
+
+  const extensions = ['gone', 'empty', 'broken', 'good'].map(extension);
+  expect(await syncExtensions(db, 'token', extensions)).toBe(1);
+  expect(await db.select({ id: themes.id }).from(themes)).toEqual([{ id: 'good' }]);
+});
+
+it('fails the batch when GitHub fails, so the Workflow retries it', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 502 })));
+  await expect(syncExtensions(db, 'token', [extension('solar')])).rejects.toThrow('502');
+});

@@ -1,0 +1,67 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!!dist",
+      "!!.wrangler",
+      "!!app/routeTree.gen.ts",
+      "!!worker-configuration.d.ts",
+      "!!app/utils/themeValidatorAjv.mjs",
+      "!!app/languages/examples",
+      "!!app/assets",
+      "!!public",
+      "!!app/themeFamily.d.ts",
+      "!!dev/*.json",
+      "!!drizzle/meta"
+    ]
+  },
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "semicolons": "always", "trailingCommas": "all" }
+  },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 15 } },
+        "noExcessiveLinesPerFunction": { "level": "error", "options": { "maxLines": 75, "skipBlankLines": true } },
+        "noVoid": "error"
+      },
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" },
+      "nursery": {
+        "noTailwindArbitraryValue": "error",
+        "useTailwindSortedClasses": { "level": "error", "fix": "safe" }
+      },
+      "style": { "noInlineStyles": "error" },
+      "suspicious": { "noArrayIndexKey": "off", "noExplicitAny": "error" }
+    }
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "overrides": [
+    {
+      // These render user-defined theme colors, which only exist at runtime.
+      "includes": [
+        "app/components/home/ThemeCarousel.tsx",
+        "app/components/preview/**",
+        "app/components/side/{Player,Token}.tsx",
+        "app/languages/**"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": { "noStaticElementInteractions": "off" },
+          "complexity": { "noImportantStyles": "off" },
+          "style": { "noInlineStyles": "off" }
+        }
+      }
+    },
+    {
+      // One store definition and its spec, both a flat list of small functions.
+      "includes": ["app/providers/theme.tsx", "**/*.spec.ts"],
+      "linter": { "rules": { "complexity": { "noExcessiveLinesPerFunction": "off" } } }
+    }
+  ]
+}

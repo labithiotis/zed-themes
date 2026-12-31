@@ -4,14 +4,15 @@ import MaximizeIcon from '~/assets/icons/maximize.svg?react';
 import PlusIcon from '~/assets/icons/plus.svg?react';
 import SplitIcon from '~/assets/icons/split.svg?react';
 import XIcon from '~/assets/icons/x.svg?react';
-import { languagePacks, useLanguage } from '~/providers/language';
+import { languagePacks } from '~/languages';
+import { useLanguage } from '~/providers/language';
 import { cssVarStyleToken } from '~/utils/cssVarTokens';
 import { GhostButton } from './GhostButton';
 
 export function Tabs() {
   const language = useLanguage((s) => s.language);
 
-  const tabs = languagePacks[language ?? 'tsx'].tabs;
+  const tabs = languagePacks[language].tabs;
 
   return (
     <div
@@ -42,7 +43,7 @@ export function Tabs() {
       </div>
       <div className="flex flex-1 items-center">
         <div
-          className="flex h-full items-center gap-1 border-l pl-6 pr-1"
+          className="flex h-full items-center gap-1 border-l pr-1 pl-6"
           data-token="style.tab.active_background"
           style={{
             color: cssVarStyleToken('text'),
@@ -59,7 +60,7 @@ export function Tabs() {
           </GhostButton>
         </div>
         <div
-          className="flex h-full items-center gap-1 border-b border-l pl-6 pr-1"
+          className="flex h-full items-center gap-1 border-b border-l pr-1 pl-6"
           data-token="style.tab.inactive_background"
           style={{
             color: cssVarStyleToken('text.muted'),
@@ -78,7 +79,7 @@ export function Tabs() {
           </GhostButton>
         </div>
         <div
-          className="flex h-full items-center gap-1 border-b border-l pl-6 pr-1"
+          className="flex h-full items-center gap-1 border-b border-l pr-1 pl-6"
           data-token="style.tab.inactive_background"
           style={{
             color: cssVarStyleToken('text.muted'),

@@ -18,15 +18,32 @@ If you have any ideas or suggestions, please feel free to open an issue or pull 
 
 ## Running the project locally
 
-Prerequisites:
+Prerequisites: Node.js 24+, pnpm and [Clerk](https://clerk.com) dev keys.
 
-- Node.js 20+
-- pnpm
-- [Clerk](https://github.com/clerkinc/clerk) dev keys
+1. Clone the repo and run `pnpm install`
+2. Copy `.dev.vars.example` to `.dev.vars` and add your Clerk dev keys
+3. Run `pnpm db:seed` to create the local database with a few themes
+4. Run `pnpm dev` and open `http://localhost:3000`
 
-1. Clone the repo
-2. Run `pnpm install`
-3. Create `.dev.vars` from `.dev.vars.example` and add your clerk dev keys
-4. Run `pnpm dev`
-5. Run `pnpm db:seed` that will create the database and seed it with some data
-6. Open `http://localhost:3000` in your browser
+`pnpm check` runs Biome, React Doctor, TypeScript and the unit tests. `pnpm test:e2e` runs Playwright against a
+production build.
+
+## How it works
+
+The site is a [TanStack Start](https://tanstack.com/start) app on Cloudflare Workers, configured in `wrangler.jsonc`.
+
+- **Data**: D1 stores themes, KV stores shared drafts and user preferences.
+- **Caching**: Workers Cache serves the home page and theme previews without running the Worker. A route is cached only
+  if it sets `Cache-Control`; `app/server.ts` marks everything else `no-store`. The home page HTML is shared by all
+  visitors, so it never contains session data.
+- **Theme sync**: the `zed-themes-sync` Workflow runs at 08:00 and 20:00 UTC. It reads theme extensions from the Zed API
+  and their theme files from GitHub. To run it by hand, use `pnpm exec wrangler workflows trigger zed-themes-sync`,
+  with `--local --port 3000` for the dev server.
+
+## Deploying
+
+Merging to `main` applies D1 migrations and deploys the Worker. Set each name under `secrets.required` in
+`wrangler.jsonc` once with `pnpm exec wrangler secret put <NAME>`.
+
+Add the `preview` label to a pull request to deploy it with its own URL and the preview database. Previews read their
+secrets from `pnpm exec wrangler preview base-config secret put <NAME>`.

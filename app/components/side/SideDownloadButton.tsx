@@ -22,7 +22,7 @@ export function SideDownloadButton() {
   };
 
   return (
-    <Button size="sm" variant="outline" onClick={downloadTheme} className="flex-1 flex gap-1 items-center">
+    <Button size="sm" variant="outline" onClick={downloadTheme} className="flex flex-1 items-center gap-1">
       <RxDownload />
       <span>Download</span>
     </Button>

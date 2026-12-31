@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { create } from 'zustand';
-import { type ThemeStore, stateCreator } from './theme';
+import { stateCreator, type ThemeStore } from './theme';
 import { createThemeFamily } from './themeFamily';
 import {
   borderTokens,

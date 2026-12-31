@@ -1,5 +1,6 @@
 import { type CSSProperties, type PropsWithChildren, type ReactNode, type UIEvent, useState } from 'react';
-import { languagePacks, useLanguage } from '~/providers/language';
+import { languagePacks } from '~/languages';
+import { useLanguage } from '~/providers/language';
 import {
   cssVarStyleToken,
   cssVarSyntaxColorToken,
@@ -35,7 +36,7 @@ export const Popup = (props: PropsWithChildren<{ style: CSSProperties; content: 
         {props.children}
       </span>
       {show && (
-        <div style={props.style} className="absolute left-0 top-[-36px] text-nowrap rounded border p-1">
+        <div style={props.style} className="absolute -top-9 left-0 rounded border p-1 text-nowrap">
           {props.content}
         </div>
       )}
@@ -47,9 +48,8 @@ export const SP = () => <span>&nbsp;</span>;
 export const Indent = ({ level }: { level?: number | undefined }) => {
   return (
     <>
-      {/* repeat (level * 2) times */}
-      {[...Array((level || 1) * 2)].map((a, i) => (
-        <SP key={i} />
+      {Array.from({ length: (level || 1) * 2 }, (_, i) => (
+        <SP key={`indent-${i.toString()}`} />
       ))}
     </>
   );
@@ -73,7 +73,7 @@ export function Code() {
     setTop(Math.ceil((el.scrollTop / el.scrollHeight) * el.clientHeight));
   };
 
-  const data = languagePacks[language ?? 'tsx'];
+  const data = languagePacks[language];
 
   return (
     <div
@@ -94,7 +94,7 @@ export function Code() {
     >
       <div
         id="editor-code-scroll"
-        className="h-full w-full flex flex-col overflow-y-scroll scrollbar-hide"
+        className="scrollbar-hide flex h-full w-full flex-col overflow-y-scroll"
         onScroll={onScroll}
       >
         <ScrollbarMakers lineCount={data.lines.length} />
@@ -102,18 +102,18 @@ export function Code() {
         {data.lines.map((code, line) => (
           <div
             key={`code-${line.toString()}`}
-            className="relative mr-[14px] flex items-start"
+            className="relative mr-3.5 flex items-start"
             data-token={line === data.activeRow ? 'style.editor.active_line.background' : undefined}
             style={{
               backgroundColor: line === data.activeRow ? cssVarStyleToken('editor.active_line.background') : undefined,
             }}
           >
-            <div className="git min-w-[6px]">
+            <div className="git min-w-1.5">
               <GutterMarkers line={line} />
             </div>
-            <div className="gutter min-w-[10px]" />
+            <div className="gutter min-w-2.5" />
             <div
-              className="line-number min-w-[25px] text-right"
+              className="line-number min-w-6.25 text-right"
               data-token={line === data.activeRow ? 'style.editor.active_line_number' : 'style.editor.line_number'}
               style={{
                 color: cssVarStyleToken(line === data.activeRow ? 'editor.active_line_number' : 'editor.line_number'),

@@ -21,7 +21,7 @@ export function GutterMarkers({ line }: { line: number }) {
   }
 
   return (
-    <div className="block h-full w-[6px]" data-token={dataToken} style={{ backgroundColor }}>
+    <div className="block h-full w-1.5" data-token={dataToken} style={{ backgroundColor }}>
       &nbsp;
     </div>
   );

@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto';
-import type { ErrorObject } from 'ajv';
+import * as schema from 'drizzle/schema';
 import { and, eq, isNull, ne, or } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
-import * as schema from 'drizzle/schema';
 import { nanoid } from 'nanoid';
 import type { ThemeFamilyContent } from '~/themeFamily';
-import { themeValidator } from '~/utils/themeValidator';
+import { getThemeErrors, type ThemeError, themeValidator } from '~/utils/themeValidator';
 
 type DB = DrizzleD1Database<typeof schema>;
 
@@ -13,7 +12,7 @@ export type PublishFamily = Pick<ThemeFamilyContent, 'name' | 'author' | 'themes
 
 export type PublishResult =
   | { status: 'saved'; id: string }
-  | { status: 'invalid'; errors: ErrorObject[] }
+  | { status: 'invalid'; errors: ThemeError[] }
   | { status: 'nameConflict' }
   | { status: 'forbidden' }
   | { status: 'notFound' };
@@ -35,7 +34,7 @@ export async function publishTheme(
   { actorId, targetId, family }: { actorId: string; targetId?: string; family: PublishFamily },
 ): Promise<PublishResult> {
   if (!themeValidator(family)) {
-    return { status: 'invalid', errors: themeValidator.errors ?? [] };
+    return { status: 'invalid', errors: getThemeErrors() };
   }
 
   const nameTaken = await db.query.themes.findFirst({
