@@ -1,5 +1,4 @@
 import { useUser } from '@clerk/tanstack-react-start';
-import { useRouter } from '@tanstack/react-router';
 import { lazy, Suspense, useState } from 'react';
 import { IoMdClose } from 'react-icons/io';
 import { resetBackgrounds } from '~/api/uploads.functions';
@@ -46,14 +45,12 @@ export function BackgroundControl({ appearance, isCustom, onChange }: Props) {
 }
 
 function ResetButton({ onReset }: { onReset: () => void }) {
-  const router = useRouter();
   const [resetting, setResetting] = useState(false);
 
   const reset = async () => {
     setResetting(true);
     try {
       await resetBackgrounds();
-      await router.invalidate();
       onReset();
     } catch {
       toast({ variant: 'destructive', description: 'Unable to reset background image.' });

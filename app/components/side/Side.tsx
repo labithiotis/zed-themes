@@ -1,8 +1,5 @@
-import { useMemo } from 'react';
 import { useTheme, useThemeStore } from '~/providers/theme';
-import { type StyleTokens, type SyntaxTokens, syntaxTokens } from '~/providers/tokens';
-import type { HighlightStyleContent } from '~/themeFamily';
-import { debounce } from '~/utils/debounce';
+import { syntaxTokens } from '~/providers/tokens';
 import { CarbonAds } from '../CarbonAds';
 import { Button } from '../ui/button';
 import { Player } from './Player';
@@ -30,11 +27,7 @@ export function Side({ edit }: { edit: boolean }) {
 }
 
 function StyleSections({ edit }: { edit: boolean }) {
-  const setStyleToken = useThemeStore((s) => s.setThemeStyleToken);
-  const setToken = useMemo(
-    () => debounce((token: StyleTokens, color: string | null) => setStyleToken(token, color), 25),
-    [setStyleToken],
-  );
+  const setToken = useThemeStore((s) => s.setThemeStyleToken);
 
   return sections
     .filter(({ tokens }) => tokens.length)
@@ -54,12 +47,7 @@ function StyleSections({ edit }: { edit: boolean }) {
 }
 
 function SyntaxSection({ edit }: { edit: boolean }) {
-  const setSyntaxToken = useThemeStore((s) => s.setThemeSyntaxToken);
-  const setToken = useMemo(
-    () =>
-      debounce((token: SyntaxTokens, content: Partial<HighlightStyleContent>) => setSyntaxToken(token, content), 25),
-    [setSyntaxToken],
-  );
+  const setToken = useThemeStore((s) => s.setThemeSyntaxToken);
 
   return (
     <Section name="Syntax" items={[...syntaxTokens]}>

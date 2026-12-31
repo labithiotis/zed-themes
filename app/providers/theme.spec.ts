@@ -1,365 +1,168 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { create } from 'zustand';
-import { stateCreator, type ThemeStore } from './theme';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ThemeStyleContent } from '~/themeFamily';
+import { openDraft, openTheme, resumeDraft, startSaving, useThemeStore } from './theme';
 import { createThemeFamily } from './themeFamily';
-import {
-  borderTokens,
-  colorTokens,
-  editorTokens,
-  elementTokens,
-  ghostElementTokens,
-  gitTokens,
-  iconTokens,
-  miscTokens,
-  scrollbarTokens,
-  syntaxTokens,
-  terminalTokens,
-  textTokens,
-} from './tokens';
 
-describe('Theme Store', () => {
-  let getState: () => ThemeStore;
+const family = (name: string, style: ThemeStyleContent = {}) =>
+  createThemeFamily({ name, themes: [{ name: `${name} Light` }, { name: `${name} Dark`, style }] });
 
-  beforeEach(() => {
-    getState = create(stateCreator).getState;
+const { getState, temporal } = useThemeStore;
+const undo = () => temporal.getState().undo();
+const redo = () => temporal.getState().redo();
+const variant = (index = 0) => getState().themeFamily?.themes[index];
+
+let stored: Map<string, string>;
+
+beforeEach(() => {
+  stored = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+  });
+  openTheme(null, family('Blank'));
+});
+
+describe('opening', () => {
+  it('selects the named variant, or the first one', () => {
+    openTheme('nord', family('Nord'), 'Nord Dark');
+    expect(getState()).toMatchObject({ themeId: 'nord', isDraft: false, themeIndex: 1 });
+
+    openTheme('nord', family('Nord'), 'Missing');
+    expect(getState().themeIndex).toBe(0);
   });
 
-  it('can set theme', () => {
-    const newTheme = createThemeFamily({
-      name: 'new theme',
-      themes: [{ name: 'new theme', style: { background: 'blue' } }],
+  it('never lets undo reach the theme that was open before', () => {
+    openTheme('first', family('First'));
+    openTheme('second', family('Second'));
+    undo();
+    expect(getState()).toMatchObject({ themeId: 'second', themeFamily: { name: 'Second' } });
+
+    getState().setThemeFamilyName('Renamed');
+    undo();
+    undo();
+    expect(getState()).toMatchObject({ themeId: 'second', themeFamily: { name: 'Second' } });
+
+    redo();
+    expect(getState().themeFamily?.name).toBe('Renamed');
+  });
+
+  it('loads a theme again when it is reopened, unless it has unsaved edits', () => {
+    openTheme('nord', family('Old'));
+    openTheme('nord', family('New'));
+    expect(getState().themeFamily?.name).toBe('New');
+
+    getState().setThemeFamilyName('Unsaved');
+    openTheme('nord', family('Newer'));
+    expect(getState().themeFamily?.name).toBe('Unsaved');
+
+    expect(startSaving()('nord')).toBe(true);
+    openTheme('nord', family('Newer'));
+    expect(getState().themeFamily?.name).toBe('Newer');
+  });
+
+  it('keeps the selected variant when a theme is loaded again', () => {
+    openTheme('nord', family('Nord'), 'Nord Light');
+    openTheme('nord', { ...family('Nord'), themes: family('Nord').themes.toReversed() });
+    expect(getState().themeIndex).toBe(1);
+  });
+
+  it('ignores a save that ends after another theme was opened', () => {
+    openTheme('first', family('First'));
+    const finishSaving = startSaving();
+    openTheme('second', family('Second'));
+    expect(finishSaving('first')).toBe(false);
+
+    openTheme('second', family('Newer'));
+    expect(getState().themeFamily?.name).toBe('Newer');
+  });
+
+  it('keeps edits that are made while a draft is published', () => {
+    openDraft(family('Draft'));
+    const finishSaving = startSaving();
+    getState().setThemeFamilyName('Later');
+    finishSaving('new-id');
+    openTheme('new-id', family('Draft'));
+    expect(getState()).toMatchObject({ themeId: 'new-id', isSaving: false, themeFamily: { name: 'Later' } });
+
+    undo();
+    expect(getState().themeFamily?.name).toBe('Draft');
+  });
+
+  it('repairs synced themes that miss a style or have empty syntax tokens', () => {
+    const themes = [{ name: 'No style' }, { name: 'Null token', style: { syntax: { string: null }, players: [null] } }];
+    openTheme('synced', { name: 'Synced', author: '', themes } as never);
+    expect([variant(0)?.style, variant(1)?.style]).toEqual([
+      { syntax: {}, players: [] },
+      { syntax: {}, players: [] },
+    ]);
+
+    getState().setThemeIndex(1);
+    getState().setThemeSyntaxToken('string', { color: '#555555' });
+    expect(variant(1)?.style.syntax?.string?.color).toBe('#555555');
+  });
+
+  it('keeps only drafts in the browser', () => {
+    openDraft(family('Draft'));
+    getState().setThemeFamilyName('My draft');
+    openTheme('nord', family('Nord'));
+    getState().setThemeFamilyName('Edited');
+    resumeDraft();
+
+    expect(getState()).toMatchObject({ themeId: null, isDraft: true, themeFamily: { name: 'My draft' } });
+  });
+
+  it('keeps a draft that the browser could not store', () => {
+    openDraft(family('Stored'));
+    vi.stubGlobal('localStorage', { ...localStorage, setItem: () => expect.fail('Storage is full') });
+    getState().setThemeFamilyName('Unstored');
+    openTheme('nord', family('Nord'));
+    resumeDraft();
+
+    expect(getState()).toMatchObject({ isDraft: true, themeFamily: { name: 'Unstored' } });
+  });
+});
+
+describe('editing', () => {
+  const open = (style?: ThemeStyleContent) => openTheme('id', family('Theme', style), 'Theme Dark');
+
+  it('changes only the selected variant', () => {
+    open();
+    getState().setThemeName('Night');
+    getState().setThemeAppearance('dark');
+    getState().setThemeBackgroundAppearance('blurred');
+    getState().setThemeStyleToken('editor.background', '#111111');
+
+    expect(variant(1)).toEqual({
+      name: 'Night',
+      appearance: 'dark',
+      style: { 'background.appearance': 'blurred', 'editor.background': '#111111', syntax: {}, players: [] },
     });
-
-    getState().setThemeFamily(null, newTheme);
-
-    expect(getState()).toMatchObject({
-      themeId: null,
-      themeIndex: 0,
-      themeFamily: newTheme,
-    });
+    expect(variant(0)?.name).toBe('Theme Light');
   });
 
-  it('can setThemeIndex', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [
-          { name: 'theme 1', style: { background: 'blue' } },
-          { name: 'theme 2', style: { background: 'red' } },
-        ],
-      }),
-    );
+  it('creates missing syntax tokens and merges into existing ones', () => {
+    open({ syntax: undefined });
+    getState().setThemeSyntaxToken('string', { color: '#222222' });
+    getState().setThemeSyntaxToken('string', { font_weight: 500 });
 
-    state.setThemeIndex(1);
-
-    expect(getState().themeIndex).toEqual(1);
+    expect(variant(1)?.style.syntax).toEqual({ string: { color: '#222222', font_style: null, font_weight: 500 } });
   });
 
-  it('can setFamilyName', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { background: 'blue' } }],
-      }),
-    );
+  it('adds, changes and removes players', () => {
+    open({ players: undefined });
+    getState().addPlayer();
+    getState().addPlayer();
+    getState().setThemePlayerToken(1, 'cursor', '#333333');
+    getState().removePlayer(0);
 
-    state.setThemeFamilyName('name1');
-
-    expect(getState().themeFamily?.name).toEqual('name1');
+    expect(variant(1)?.style.players).toEqual([{ background: 'transparent', cursor: '#333333' }]);
   });
 
-  it('can setThemeName', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { background: 'blue' } }],
-      }),
-    );
+  it('adds a variant based on the selected one', () => {
+    open({ text: '#444444' });
+    getState().addTheme();
 
-    state.setThemeName('name1');
-
-    expect(getState().themeFamily?.themes[0]?.name).toEqual('name1');
-  });
-
-  it('can setThemeAppearance', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { background: 'blue' } }],
-      }),
-    );
-
-    state.setThemeAppearance('dark');
-
-    expect(getState().themeFamily?.themes[0]?.appearance).toEqual('dark');
-  });
-
-  it('can setBackgroundAppearance', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { background: 'blue' } }],
-      }),
-    );
-
-    state.setThemeBackgroundAppearance('opaque');
-
-    expect(getState().themeFamily?.themes[0]?.style['background.appearance']).toEqual('opaque');
-  });
-
-  for (const token of [
-    ...borderTokens,
-    ...elementTokens,
-    ...ghostElementTokens,
-    ...textTokens,
-    ...iconTokens,
-    ...scrollbarTokens,
-    ...terminalTokens,
-    ...editorTokens,
-    ...colorTokens,
-    ...gitTokens,
-    ...miscTokens,
-  ]) {
-    it(`can setStyleToken ${token}`, () => {
-      const state = getState();
-      state.setThemeFamily(null, createThemeFamily({ name: 'new theme' }));
-
-      state.setThemeStyleToken(token, 'red');
-
-      expect(getState().themeFamily?.themes[0]?.style[token]).toEqual('red');
-    });
-  }
-
-  for (const token of syntaxTokens) {
-    it(`can setSyntaxToken ${token} if not preset`, () => {
-      const state = getState();
-      state.setThemeFamily(
-        null,
-        createThemeFamily({
-          name: 'new theme',
-          themes: [{ name: 'theme 1', style: { syntax: {} } }],
-        }),
-      );
-
-      state.setThemeSyntaxToken(token, { color: 'red' });
-
-      expect(getState().themeFamily?.themes[0]?.style.syntax?.[token]).toEqual({
-        color: 'red',
-        font_weight: null,
-        font_style: null,
-      });
-    });
-
-    it(`can setSyntaxToken ${token} color`, () => {
-      const state = getState();
-      state.setThemeFamily(
-        null,
-        createThemeFamily({
-          name: 'new theme',
-          themes: [
-            {
-              name: 'theme 1',
-              style: { syntax: { [token]: { color: 'blue', font_weight: 500, font_style: 'italic' } } },
-            },
-          ],
-        }),
-      );
-
-      state.setThemeSyntaxToken(token, { color: 'red' });
-
-      expect(getState().themeFamily?.themes[0]?.style.syntax?.[token]).toEqual({
-        color: 'red',
-        font_weight: 500,
-        font_style: 'italic',
-      });
-    });
-
-    it(`can setSyntaxToken ${token} font_weight`, () => {
-      const state = getState();
-      state.setThemeFamily(
-        null,
-        createThemeFamily({
-          name: 'new theme',
-          themes: [
-            {
-              name: 'theme 1',
-              style: { syntax: { [token]: { color: 'blue', font_weight: 500, font_style: 'italic' } } },
-            },
-          ],
-        }),
-      );
-
-      state.setThemeSyntaxToken(token, { font_weight: 700 });
-
-      expect(getState().themeFamily?.themes[0]?.style.syntax?.[token]).toEqual({
-        color: 'blue',
-        font_weight: 700,
-        font_style: 'italic',
-      });
-    });
-
-    it(`can setSyntaxToken ${token} font_style`, () => {
-      const state = getState();
-      state.setThemeFamily(
-        null,
-        createThemeFamily({
-          name: 'new theme',
-          themes: [
-            {
-              name: 'theme 1',
-              style: { syntax: { [token]: { color: 'blue', font_weight: 500, font_style: 'italic' } } },
-            },
-          ],
-        }),
-      );
-
-      state.setThemeSyntaxToken(token, { font_style: 'normal' });
-
-      expect(getState().themeFamily?.themes[0]?.style.syntax?.[token]).toEqual({
-        color: 'blue',
-        font_weight: 500,
-        font_style: 'normal',
-      });
-    });
-  }
-
-  it('can syntax token if not syntax is not defined', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { syntax: undefined } }],
-      }),
-    );
-
-    state.setThemeSyntaxToken('string', { color: 'red' });
-
-    expect(getState().themeFamily?.themes[0]?.style.syntax?.string).toEqual({
-      color: 'red',
-      font_weight: null,
-      font_style: null,
-    });
-  });
-
-  it('can setPlayerToken background', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { players: [{ background: 'blue' }] } }],
-      }),
-    );
-
-    state.setThemePlayerToken(0, 'background', 'red');
-
-    expect(getState().themeFamily?.themes[0]?.style.players?.[0]?.background).toEqual('red');
-  });
-
-  it('can setPlayerToken cursor', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { players: [{ cursor: 'blue' }] } }],
-      }),
-    );
-
-    state.setThemePlayerToken(0, 'cursor', 'red');
-
-    expect(getState().themeFamily?.themes[0]?.style.players?.[0]?.cursor).toEqual('red');
-  });
-
-  it('can setPlayerToken selection', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { players: [{ selection: 'blue' }] } }],
-      }),
-    );
-
-    state.setThemePlayerToken(0, 'selection', 'red');
-
-    expect(getState().themeFamily?.themes[0]?.style.players?.[0]?.selection).toEqual('red');
-  });
-
-  it('can add player when no players', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { players: undefined } }],
-      }),
-    );
-
-    state.addPlayer();
-
-    expect(getState().themeFamily?.themes[0]?.style.players?.length).toEqual(1);
-  });
-
-  it('can add player', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { players: [] } }],
-      }),
-    );
-
-    state.addPlayer();
-
-    expect(getState().themeFamily?.themes[0]?.style.players?.length).toEqual(1);
-  });
-
-  it('can remove player', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [
-          {
-            name: 'theme 1',
-            style: { players: [{ background: 'red' }, { background: 'green' }, { background: 'blue' }] },
-          },
-        ],
-      }),
-    );
-
-    state.removePlayer(1);
-
-    expect(getState().themeFamily?.themes[0]?.style.players).toEqual([{ background: 'red' }, { background: 'blue' }]);
-  });
-
-  it('can addTheme', () => {
-    const state = getState();
-    state.setThemeFamily(
-      null,
-      createThemeFamily({
-        name: 'new theme',
-        themes: [{ name: 'theme 1', style: { background: 'blue' } }],
-      }),
-    );
-
-    state.addTheme();
-
-    expect(getState().themeFamily?.themes.length).toEqual(2);
-    expect(getState().themeFamily?.themes.at(1)?.name).toEqual('New Theme');
+    expect(getState().themeIndex).toBe(2);
+    expect(variant(2)).toMatchObject({ name: 'New Theme', style: { text: '#444444' } });
   });
 });

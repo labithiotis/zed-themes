@@ -10,8 +10,11 @@ export function useUndoRedoShortcuts() {
       if (!event.ctrlKey && !event.metaKey) return;
       const { undo, redo } = useThemeStore.temporal.getState();
 
-      if (event.key === 'y' || (event.key === 'z' && event.shiftKey)) redo();
-      else if (event.key === 'z') undo();
+      // Shift makes the key an upper case letter on Windows and Linux.
+      const key = event.key.toLowerCase();
+
+      if (key === 'y' || (key === 'z' && event.shiftKey)) redo();
+      else if (key === 'z') undo();
       else return;
       event.preventDefault();
     };

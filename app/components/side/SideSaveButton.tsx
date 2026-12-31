@@ -1,9 +1,8 @@
 import { useUser } from '@clerk/tanstack-react-start';
-import { useNavigate, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { RxUpload } from 'react-icons/rx';
 import { saveTheme } from '~/api/themes.functions';
-import { useThemeStore } from '~/providers/theme';
+import { startSaving, useThemeStore } from '~/providers/theme';
 import { getAuthor } from '~/utils/getAuthor';
 import type { ThemeError } from '~/utils/themeValidator';
 import { Button } from '../ui/button';
@@ -20,21 +19,22 @@ const failures = {
 
 export function SideSaveButton() {
   const { user } = useUser();
-  const { themeId } = useParams({ from: '/themes/$themeId' });
   const navigate = useNavigate();
-  const [saving, setSaving] = useState(false);
-  const themeFamily = useThemeStore((s) => s.themeFamily);
-  const isDraft = themeId === 'edit';
+  // Kept in the store, so that leaving and coming back does not allow a second publish next to the first.
+  const saving = useThemeStore((s) => s.isSaving);
 
   const publish = async () => {
-    setSaving(true);
+    // The id has to come from the store too, so that a theme is only ever saved over itself.
+    const { themeId, themeFamily } = useThemeStore.getState();
+    const finishSaving = startSaving();
+    let savedId: string | undefined;
     try {
       const theme = JSON.stringify({ ...themeFamily, author: getAuthor(user) });
-      const result = await saveTheme({ data: { id: isDraft ? undefined : themeId, theme } });
+      const result = await saveTheme({ data: { id: themeId ?? undefined, theme } });
 
       if (result.status === 'saved') {
+        savedId = result.id;
         toast({ variant: 'success', description: '🎉 Theme has been published.' });
-        if (isDraft) await navigate({ to: '/themes/$themeId', params: { themeId: result.id } });
       } else {
         const errors = result.status === 'invalid' ? result.errors : [];
         toast({
@@ -45,12 +45,17 @@ export function SideSaveButton() {
     } catch {
       toast({ variant: 'destructive', description: 'Unable to publish theme.' });
     }
-    setSaving(false);
+
+    const isStillOpen = finishSaving(savedId);
+    if (savedId && isStillOpen && location.pathname === '/themes/edit') {
+      // Replaces the draft's page, because publishing from there again would create a copy.
+      await navigate({ to: '/themes/$themeId', params: { themeId: savedId }, replace: true });
+    }
   };
 
   if (user) {
     return (
-      <Button size="sm" className="flex flex-1 items-center gap-1" onClick={publish} loading={saving}>
+      <Button size="sm" className="flex flex-1 items-center gap-1" onClick={publish} loading={saving} disabled={saving}>
         <RxUpload />
         <span>Publish</span>
       </Button>

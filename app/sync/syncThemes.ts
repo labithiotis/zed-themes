@@ -1,13 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { DBTheme } from 'drizzle/schema';
-import { syncStats, themes } from 'drizzle/schema';
+import { MAX_THEME_BYTES, syncStats, themes } from 'drizzle/schema';
 import { eq } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import { fetchRepoThemes, type RepoTheme } from './github';
 import type { Extension } from './zedExtensions';
-
-// D1 rejects rows over 2 MB.
-const MAX_THEME_BYTES = 1_900_000;
 
 function toTheme(extension: Extension, { stars, family }: RepoTheme): DBTheme {
   const publishedAt = new Date(extension.published_at);

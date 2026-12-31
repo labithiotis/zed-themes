@@ -9,9 +9,11 @@ const variants = sql`(
   SELECT json_group_array(json_object(
     'name', value ->> '$.name',
     'appearance', value ->> '$.appearance',
-    'background', value ->> '$.style.background'
+    -- Long enough for any color, and for the check below to notice longer text.
+    'background', substr(value ->> '$.style.background', 1, 10)
   ))
-  FROM json_each(${themes.theme}, '$.themes')
+  -- One unreadable theme would otherwise fail the query, and the home page with it.
+  FROM json_each(CASE WHEN json_valid(${themes.theme}) THEN ${themes.theme} ELSE '{}' END, '$.themes')
   WHERE type = 'object' AND value ->> '$.name' IS NOT NULL
 )`.mapWith((json: string) =>
   JSON.parse(json).map(

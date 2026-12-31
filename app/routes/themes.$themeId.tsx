@@ -1,32 +1,22 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import json5 from 'json5';
 import { useEffect } from 'react';
 import { getThemePage } from '~/api/themes.functions';
 import { Layout } from '~/components/Layout';
 import { Preview } from '~/components/preview/Preview';
 import { Side } from '~/components/side/Side';
-import { LOCAL_STORAGE_THEME_SYNC_KEY, useTheme, useThemeStore } from '~/providers/theme';
+import { openDraft, openTheme, resumeDraft, useTheme } from '~/providers/theme';
 import { createThemeFamily } from '~/providers/themeFamily';
 import { TokenHighlightProvider } from '~/providers/tokenHighlight';
-import { themeValidator } from '~/utils/themeValidator';
 
 export const Route = createFileRoute('/themes/$themeId')({
   validateSearch: ({ name }: Record<string, unknown>): { name?: string } => ({
     name: typeof name === 'string' ? name : undefined,
   }),
   loader: ({ params }) => getThemePage({ data: params.themeId }),
+  // The editor must never open an old copy: publishing it would undo newer changes.
+  gcTime: 0,
   component: ThemePage,
 });
-
-function readLocalTheme() {
-  try {
-    const theme: unknown = json5.parse(localStorage.getItem(LOCAL_STORAGE_THEME_SYNC_KEY) ?? '{}');
-    if (themeValidator(theme)) return theme;
-  } catch {
-    // An unreadable draft is treated the same as no draft.
-  }
-  return createThemeFamily();
-}
 
 function useLoadTheme() {
   const { themeId } = Route.useParams();
@@ -35,15 +25,13 @@ function useLoadTheme() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const { themeId: loadedId, themeFamily, setThemeFamily } = useThemeStore.getState();
-
     if (themeId === 'new') {
-      setThemeFamily(null, createThemeFamily());
+      openDraft(createThemeFamily());
       navigate({ to: '/themes/$themeId', params: { themeId: 'edit' }, replace: true });
     } else if (themeId === 'edit') {
-      if (!themeFamily) setThemeFamily(null, readLocalTheme());
-    } else if (data.theme && (!loadedId || loadedId !== data.themeId)) {
-      setThemeFamily(data.themeId, data.theme, name);
+      resumeDraft();
+    } else if (data.theme) {
+      openTheme(data.themeId, data.theme, name);
     }
   }, [themeId, name, data, navigate]);
 }

@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { FileDrop } from 'react-file-drop';
 import { RxUpload } from 'react-icons/rx';
-import { useThemeStore } from '~/providers/theme';
+import { openDraft } from '~/providers/theme';
 import type { ThemeFamilyContent } from '~/themeFamily';
 
 async function readThemeFamily(files: FileList | null): Promise<ThemeFamilyContent> {
@@ -18,7 +18,10 @@ async function readThemeFamily(files: FileList | null): Promise<ThemeFamilyConte
   ]);
   const data = json5.parse(await file.text());
   const family = 'author' in data ? data : { name: 'zed', author: 'zed', themes: [data] };
-  if (themeValidator(family)) return family;
+  if (themeValidator(family)) {
+    if (!family.themes.length) throw new Error('The file has no themes');
+    return family;
+  }
 
   const errors = themeValidator.errors?.map(({ message }) => message).join('\n');
   throw new Error(`File does not match Zed's theme schema!\n\nWe got the following errors:\n${errors}`);
@@ -28,12 +31,11 @@ export function UploadTheme() {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const setThemeFamily = useThemeStore((s) => s.setThemeFamily);
 
   const onFiles = async (files: FileList | null) => {
     setDragging(false);
     try {
-      setThemeFamily(null, await readThemeFamily(files));
+      openDraft(await readThemeFamily(files));
       await navigate({ to: '/themes/$themeId', params: { themeId: 'edit' } });
     } catch (error) {
       alert(error instanceof SyntaxError ? 'Error parsing JSON file' : (error as Error).message);

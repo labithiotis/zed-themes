@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { auth } from '@clerk/tanstack-react-start/server';
 import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { MAX_THEME_BYTES } from 'drizzle/schema';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import { db } from '~/db/index.server';
@@ -37,6 +38,8 @@ export const getThemePage = createServerFn({ method: 'GET' })
     }
 
     const record = await findTheme(themeId);
+    // Older syncs saved VS Code themes too, which have nothing to preview.
+    if (record && !Array.isArray(record.theme.themes)) throw notFound();
     if (record) {
       return { themeId, theme: record.theme, editable: !!userId && record.userId === userId, userPrefs };
     }
@@ -65,6 +68,7 @@ export const removeTheme = createServerFn({ method: 'POST' })
 export const shareTheme = createServerFn({ method: 'POST' })
   .validator(z.string())
   .handler(async ({ data }) => {
+    if (Buffer.byteLength(data) > MAX_THEME_BYTES) return { status: 'invalid' as const };
     const family: unknown = JSON.parse(data);
     if (!themeValidator(family)) return { status: 'invalid' as const };
 
@@ -72,5 +76,3 @@ export const shareTheme = createServerFn({ method: 'POST' })
     await env.zed_shares.put(shareId, JSON.stringify(family), { expirationTtl: SHARE_TTL_SECONDS });
     return { status: 'shared' as const, path: `/themes/${shareId}` };
   });
-
-export const getClerkPublishableKey = createServerFn({ method: 'GET' }).handler(() => env.CLERK_PUBLISHABLE_KEY);

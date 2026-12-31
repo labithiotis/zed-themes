@@ -32,7 +32,7 @@ function Home() {
   const renderAll = useDeferredValue(true, false);
 
   return (
-    <Layout>
+    <Layout isHome>
       <div className="fixed right-2 bottom-2 z-100 hidden max-w-64 min-[1920px]:block min-[2048px]:max-w-96">
         <CarbonAds />
       </div>

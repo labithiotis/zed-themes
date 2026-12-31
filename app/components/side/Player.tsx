@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react';
-import { HexAlphaColorPicker } from 'react-colorful';
 import { useThemeStore } from '~/providers/theme';
 import { useTokenHighlight } from '~/providers/tokenHighlight';
 import { cn } from '~/utils';
-import { debounce } from '~/utils/debounce';
 import { playerTokens } from '../../providers/tokens';
 import type { PlayerColorContent } from '../../themeFamily';
 import { Button } from '../ui/button';
+import { ColorPicker } from './ColorPicker';
 import { TokenInput } from './TokenInput';
 
 type PlayerProps = {
@@ -56,13 +55,6 @@ function PlayerToken({
   const { setHighlightedToken, clearHighlightedToken } = useTokenHighlight();
 
   const [showColor, setShowColor] = useState(false);
-
-  const setPlayerTokenHandler = useCallback(
-    debounce((index: number, token: keyof PlayerColorContent, color: unknown) => {
-      setPlayerToken(index, token, color);
-    }, 25),
-    [],
-  );
 
   const handleMouseEnter = useCallback(() => {
     setHighlightedToken({ type: 'player', index, token });
@@ -121,8 +113,8 @@ function PlayerToken({
                 )}
                 type="text"
                 placeholder="unset"
-                onChange={(e) => setPlayerTokenHandler(index, token, e.currentTarget.value?.trim())}
-                onClear={() => setPlayerTokenHandler(index, token, null)}
+                onChange={(e) => setPlayerToken(index, token, e.currentTarget.value?.trim())}
+                onClear={() => setPlayerToken(index, token, null)}
                 disabled={!edit}
               />
             </div>
@@ -131,10 +123,7 @@ function PlayerToken({
       </div>
       {showColor && (
         <div className="flex flex-1 flex-col py-2">
-          <HexAlphaColorPicker
-            color={player[token] ?? ''}
-            onChange={(color) => setPlayerTokenHandler(index, token, color)}
-          />
+          <ColorPicker color={player[token] ?? ''} onChange={(color) => setPlayerToken(index, token, color)} />
         </div>
       )}
     </fieldset>

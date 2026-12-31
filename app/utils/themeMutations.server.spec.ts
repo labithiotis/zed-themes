@@ -110,6 +110,23 @@ describe('publishTheme', () => {
 
     expect(result.status).toBe('invalid');
   });
+
+  it('rejects themes that would break the home page', async () => {
+    const nested = JSON.parse('['.repeat(1100) + ']'.repeat(1100));
+    const unusable = [
+      family(' '),
+      family('Long name'.repeat(100)),
+      { ...family('No variants'), themes: [] },
+      { ...family('Many variants'), themes: Array(101).fill(family('x').themes[0]) },
+      { ...family('Nested'), extra: nested },
+      { ...family('Large'), extra: 'x'.repeat(schema.MAX_THEME_BYTES) },
+    ];
+
+    for (const item of unusable) {
+      expect(await publishTheme(db, { actorId: OWNER, family: item })).toMatchObject({ status: 'invalid' });
+    }
+    expect(await db.$count(schema.themes)).toBe(0);
+  });
 });
 
 describe('deleteTheme', () => {

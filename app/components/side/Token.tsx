@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { HexAlphaColorPicker } from 'react-colorful';
 import { currentTheme, useThemeStore } from '~/providers/theme';
 import { useTokenHighlight } from '~/providers/tokenHighlight';
 import { cn } from '~/utils';
 import type { StyleTokens, SyntaxTokens } from '../../providers/tokens';
 import type { FontStyleContent, HighlightStyleContent } from '../../themeFamily';
+import { ColorPicker } from './ColorPicker';
 import type { TokenInfo } from './sections';
 import { TokenInput } from './TokenInput';
 
@@ -106,7 +106,7 @@ export function Token({
       {showColor && (
         <div className="flex flex-1 flex-col py-2">
           {!!description && <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>}
-          <HexAlphaColorPicker color={color ?? ''} onChange={onChange} />
+          <ColorPicker color={color ?? ''} onChange={onChange} />
         </div>
       )}
     </fieldset>
