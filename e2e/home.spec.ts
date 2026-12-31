@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { getTestTheme } from './helpers';
 
 test('renders theme previews', async ({ page }) => {
   await page.goto('/');
 
   const preview = page
-    .getByTestId('theme')
-    .first()
+    .locator(`[data-theme-id="${getTestTheme().id}"]`)
     .getByRole('img', { name: / preview$/ })
     .first();
   await expect(preview).toBeVisible();

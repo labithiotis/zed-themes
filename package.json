@@ -27,7 +27,7 @@
     "logs": "wrangler tail",
     "prepare": "lefthook install",
     "preview": "vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "varlock run -- playwright test"
   },
   "engines": {
     "node": ">=24"
@@ -69,6 +69,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@clerk/testing": "2.3.22",
     "@cloudflare/vite-plugin": "^1.72.4",
     "@playwright/test": "1.66.1",
     "@posthog/rollup-plugin": "2.0.1",

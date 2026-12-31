@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getTestTheme, open, startDraft } from './helpers';
 
 test.use({ colorScheme: 'light' });
 test('toggles dark mode', async ({ page }) => {
@@ -10,12 +11,10 @@ test('toggles dark mode', async ({ page }) => {
 });
 
 test('navigates to preview theme', async ({ page }) => {
+  const themeId = getTestTheme().id;
   await page.goto('/');
 
-  const firstTheme = page.getByTestId('theme').first();
-  const themeId = await firstTheme.getAttribute('data-theme-id');
-
-  await firstTheme.click();
+  await page.locator(`[data-theme-id="${themeId}"]`).click();
 
   await page.waitForURL(`**/themes/${themeId}**`);
 
@@ -23,14 +22,7 @@ test('navigates to preview theme', async ({ page }) => {
 });
 
 test('returns home from a theme without showing an error', async ({ page }) => {
-  await page.goto('/');
-  const themeId = await page.getByTestId('theme').first().getAttribute('data-theme-id');
-  await page.goto(`/themes/${themeId}`);
-  // Before React takes over, the link would load a whole new page instead.
-  await page.waitForFunction(() => {
-    const link = document.querySelector('a[rel="home"]');
-    return link && Object.keys(link).some((key) => key.startsWith('__reactProps'));
-  });
+  await open(page, `/themes/${getTestTheme().id}`);
 
   // The URL changes before the data for the home page has arrived. Make that gap long enough to notice.
   await page.route('**/_serverFn/**', async (route) => {
@@ -50,23 +42,20 @@ test('returns home from a theme without showing an error', async ({ page }) => {
 });
 
 test('keeps a draft apart from the themes that are viewed', async ({ page }) => {
-  await page.goto('/');
-  const card = page.getByTestId('theme').first();
-  const id = await card.getAttribute('data-theme-id');
+  const themePath = `/themes/${getTestTheme().id}`;
   const familyName = page.getByPlaceholder('Theme family name');
 
-  await page.goto('/themes/new');
-  await page.waitForURL('**/themes/edit');
+  await startDraft(page);
   await familyName.fill('My draft');
 
   // Opening a theme leaves the draft alone.
-  await page.goto(`/themes/${id}`);
+  await open(page, themePath);
   await expect(page.locator('#editor')).toBeVisible();
-  await page.goto('/themes/edit');
+  await open(page, '/themes/edit');
   await expect(familyName).toHaveValue('My draft');
 
   // Editing a copy does not change the original.
-  await page.goto(`/themes/${id}`);
+  await open(page, themePath);
   await expect(page.locator('#editor')).toBeVisible();
   const name = await page.locator('label').first().innerText();
   await page.getByRole('button', { name: 'Edit this theme' }).click();
