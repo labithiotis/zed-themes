@@ -100,12 +100,27 @@ it('ignores deleted repositories but fails the batch on temporary GitHub errors,
   await expect(respond('RATE_LIMITED')).rejects.toThrow('RATE_LIMITED error');
 });
 
+it('saves the other themes and reports a short reason when one cannot be saved', async () => {
+  await proxy.env.db.exec(
+    "CREATE TRIGGER fail BEFORE INSERT ON themes WHEN NEW.id = 'bad' BEGIN SELECT RAISE(ABORT, 'disk is full'); END",
+  );
+  const file = { object: { text: `{ "themes": [{ "name": "${'x'.repeat(5000)}" }] }` } };
+  stubGitHub({ r0: listing('a.json'), r1: listing('a.json') }, { r0: file, r1: file });
+
+  const error = await syncExtensions(db, 'token', [extension('bad'), extension('good')]).catch((e: Error) => e);
+  await proxy.env.db.exec('DROP TRIGGER fail');
+
+  expect(String(error)).toContain('disk is full');
+  expect(String(error).length).toBeLessThan(500);
+  expect(await db.select({ id: themes.id }).from(themes)).toEqual([{ id: 'good' }]);
+});
+
 it('never overwrites a theme published by a user', async () => {
   const mine = { id: 'solar', name: 'Mine', author: 'Me', versionHash: '1', userId: 'user', bundled: false };
   const theme = { id: 'solar', name: 'Mine', author: 'Me', themes: [] };
   await db.insert(themes).values({ ...mine, updatedDate: new Date(0), theme });
   stubGitHub({ r0: listing('a.json') }, { r0: { object: { text: '{ "themes": [{ "name": "Dark" }] }' } } });
 
-  await syncExtensions(db, 'token', [extension('solar')]);
+  expect(await syncExtensions(db, 'token', [extension('solar')])).toBe(0);
   expect(await db.select().from(themes)).toMatchObject([mine]);
 });

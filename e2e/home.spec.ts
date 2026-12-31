@@ -36,7 +36,7 @@ test('only pages without visitor data can be cached', async ({ request }) => {
     expect(Object.keys((await request.get(path)).headers()).join(), path).not.toContain('clerk');
   }
 
-  for (const path of ['/users/themes', '/themes/edit', '/themes/unknown-theme']) {
+  for (const path of ['/SITEMAP.XML', '/sitemap.xml/', '/users/themes', '/themes/edit', '/themes/unknown-theme']) {
     const response = await request.get(path);
     expect(response.headers()['cache-control'], path).toBe('private, no-store');
   }

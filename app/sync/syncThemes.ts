@@ -15,7 +15,7 @@ function toTheme(extension: Extension, { stars, family }: RepoTheme): DBTheme {
   return {
     id: extension.id,
     name: extension.name.replace(/\btheme\b/i, '').trim(),
-    author: extension.authors.map((author) => author.replaceAll(/<[^>]+>/g, '').trim()).join(', '),
+    author: extension.authors.map((author) => (author.split('<')[0] ?? '').trim()).join(', '),
     updatedDate: Number.isNaN(publishedAt.getTime()) ? new Date() : publishedAt,
     // Hashes the content, because authors change files without releasing a new version.
     versionHash: createHash('md5').update(JSON.stringify(family)).digest('hex'),
@@ -48,13 +48,16 @@ export async function syncExtensions(db: DrizzleD1Database, token: string, exten
     }
 
     try {
-      await db
+      const saved = await db
         .insert(themes)
         .values(theme)
-        .onConflictDoUpdate({ target: themes.id, set: theme, setWhere: eq(themes.bundled, true) });
-      synced++;
+        .onConflictDoUpdate({ target: themes.id, set: theme, setWhere: eq(themes.bundled, true) })
+        .returning({ id: themes.id });
+      synced += saved.length;
     } catch (error) {
-      failed.push(`${extension.id}: ${error instanceof Error ? error.message : error}`);
+      // Drizzle's own message repeats the whole theme file, the reason is in its cause.
+      const cause = error instanceof Error ? (error.cause ?? error) : error;
+      failed.push(`${extension.id}: ${String(cause).slice(0, 300)}`);
     }
   }
 

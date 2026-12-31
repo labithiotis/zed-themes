@@ -34,7 +34,7 @@ async function queryRepos<T>(token: string, selections: { repo: Repo; fields: st
 
   const { data, errors } = await response.json<{ data?: Record<string, T | null>; errors?: GraphQLError[] }>();
   const failure = errors?.find(({ type }) => !PERMANENT_ERRORS.has(type));
-  if (failure || !data) throw new Error(`GitHub GraphQL failed: ${failure?.message}`);
+  if (failure || !data) throw new Error(`GitHub GraphQL failed: ${failure?.message ?? 'no data'}`);
   return selections.map((_, index) => data[`r${index}`] ?? null);
 }
 

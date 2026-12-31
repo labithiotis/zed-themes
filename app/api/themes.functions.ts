@@ -11,6 +11,8 @@ import { themeValidator } from '~/utils/themeValidator';
 import { getUserPrefs } from '~/utils/userPrefs.server';
 import { findTheme, getLastSynced, listThemes, listUserThemes } from './themes.server';
 
+// KV throws on keys over 512 bytes.
+const MAX_ID_LENGTH = 100;
 const SHARE_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 export const getHomeThemes = createServerFn({ method: 'GET' }).handler(async () => {
@@ -26,6 +28,7 @@ export const getUserThemes = createServerFn({ method: 'GET' }).handler(async () 
 export const getThemePage = createServerFn({ method: 'GET' })
   .validator(z.string())
   .handler(async ({ data: themeId }) => {
+    if (themeId.length > MAX_ID_LENGTH) throw notFound();
     const { userId } = await auth();
     const userPrefs = await getUserPrefs(userId);
 
