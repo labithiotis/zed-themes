@@ -12,6 +12,21 @@ export const colorSchemeScript = `(() => {
   document.documentElement.classList.toggle('dark', dark);
 })();`;
 
+// Browsers that block storage throw on access. The toggle then works until the page is reloaded.
+function hasStoredScheme() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function storeScheme(colorScheme: ColorScheme) {
+  try {
+    localStorage.setItem(STORAGE_KEY, colorScheme);
+  } catch {}
+}
+
 type ColorSchemeState = {
   colorScheme: ColorScheme;
   setColorScheme: (colorScheme: ColorScheme, options?: { persist: boolean }) => void;
@@ -21,7 +36,7 @@ export const useColorScheme = create<ColorSchemeState>((set) => ({
   colorScheme: globalThis.document?.documentElement.classList.contains('dark') ? 'dark' : 'light',
   setColorScheme: (colorScheme, { persist } = { persist: true }) => {
     document.documentElement.classList.toggle('dark', colorScheme === 'dark');
-    if (persist) localStorage.setItem(STORAGE_KEY, colorScheme);
+    if (persist) storeScheme(colorScheme);
     set({ colorScheme });
   },
 }));
@@ -29,7 +44,7 @@ export const useColorScheme = create<ColorSchemeState>((set) => ({
 export function followSystemColorScheme() {
   const media = matchMedia('(prefers-color-scheme: dark)');
   const onChange = () => {
-    if (localStorage.getItem(STORAGE_KEY)) return;
+    if (hasStoredScheme()) return;
     useColorScheme.getState().setColorScheme(media.matches ? 'dark' : 'light', { persist: false });
   };
   media.addEventListener('change', onChange);

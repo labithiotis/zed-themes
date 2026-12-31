@@ -12,7 +12,7 @@ const variants = sql`(
     'background', value ->> '$.style.background'
   ))
   FROM json_each(${themes.theme}, '$.themes')
-  WHERE type = 'object'
+  WHERE type = 'object' AND value ->> '$.name' IS NOT NULL
 )`.mapWith((json: string) =>
   JSON.parse(json).map(
     (variant: ThemeVariant): ThemeVariant => ({
