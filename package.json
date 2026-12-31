@@ -27,7 +27,7 @@
     "logs": "wrangler tail",
     "prepare": "lefthook install",
     "preview": "vite preview",
-    "test:e2e": "varlock run -- playwright test"
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=24"

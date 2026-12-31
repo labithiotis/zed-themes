@@ -53,6 +53,8 @@ async function callClerk(path: string, method: string, body?: object) {
 /** A page that is signed in as a new user, who is deleted after the test. */
 export const test = base.extend<{ accountPage: Page }>({
   accountPage: async ({ page }, use) => {
+    // Loaded here, because the web server has to load the environment by itself.
+    await import('varlock/auto-load');
     // Refuses the keys of a production instance, so this has to come before the user is created.
     await clerkSetup({ dotenv: false });
     const emailAddress = `e2e-${crypto.randomUUID()}+clerk_test@example.com`;
