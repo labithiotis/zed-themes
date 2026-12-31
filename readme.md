@@ -30,8 +30,8 @@ production build.
 
 ## Environment variables
 
-[varlock](https://varlock.dev) loads and validates them. `.env.schema` lists every variable, and `.env.development` and
-`.env.production` hold the values that are not secret. `ENV` picks between the two and defaults to `development`.
+[varlock](https://varlock.dev) loads and validates them. `.env.schema` lists every variable. `ENV` is `development` or
+`production`, and defaults to `development`, which reads the Clerk keys that end in `_DEV`.
 
 Secrets come from the project's 1Password Environment. With access to it, turn on Settings > Developer > Integrate with
 1Password CLI in the 1Password app. Without access, create `.env.development.local` with your own Clerk dev keys:

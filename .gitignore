@@ -12,7 +12,6 @@ env.d.ts
 .env*
 !.env.schema
 !.env.development
-!.env.production
 .dev.vars*
 
 # Tests
