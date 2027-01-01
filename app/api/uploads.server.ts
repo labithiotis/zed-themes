@@ -1,3 +1,4 @@
+import { waitUntil } from 'cloudflare:workers';
 import { auth } from '@clerk/tanstack-react-start/server';
 import { createRouteHandler, createUploadthing, type FileRouter, UploadThingError, UTApi } from 'uploadthing/server';
 import { ENV } from 'varlock/env';
@@ -24,7 +25,11 @@ const uploadRouter = {
 
 export type UploadRouter = typeof uploadRouter;
 
-export const uploadHandler = createRouteHandler({ router: uploadRouter, config });
+export const uploadHandler = createRouteHandler({
+  router: uploadRouter,
+  // In development UploadThing registers the upload after responding, which the Worker would cut off without this.
+  config: { ...config, handleDaemonPromise: waitUntil },
+});
 
 export async function clearBackgrounds(userId: string) {
   const prefs = (await getUserPrefs(userId)) ?? {};

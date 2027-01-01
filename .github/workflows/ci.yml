@@ -33,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      USE_1PASSWORD: false
       # Pull requests from forks and Dependabot have no access to the Clerk keys. They only run the build.
       HAS_CLERK_KEYS: ${{ secrets.CLERK_SECRET_KEY != '' }}
       CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY || 'unavailable' }}
@@ -77,7 +76,6 @@ jobs:
       pull-requests: write
     env:
       # 1Password also holds the production keys, so previews use the Clerk development keys from GitHub instead.
-      USE_1PASSWORD: false
       CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       NAME: pr-${{ github.event.pull_request.number }}

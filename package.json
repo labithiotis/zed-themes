@@ -11,7 +11,7 @@
     "check": "pnpm run --parallel \"/^check:.*/\"",
     "check:lint": "biome check .",
     "check:doctor": "react-doctor . --json-compact --no-lint -y",
-    "check:types": "USE_1PASSWORD=false varlock codegen && wrangler types && tsc --noEmit",
+    "check:types": "CI=true varlock codegen && wrangler types && tsc --noEmit",
     "check:test": "vitest run",
     "db:seed": "pnpm db:migrate:local && node ./dev/dbSeed.ts",
     "db:generate": "drizzle-kit generate",

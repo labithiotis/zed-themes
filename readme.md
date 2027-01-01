@@ -37,10 +37,11 @@ Secrets come from the project's 1Password Environment. With access to it, turn o
 1Password CLI in the 1Password app. Without access, create `.env.development.local` with your own Clerk dev keys:
 
 ```
-USE_1PASSWORD=false
 CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
 ```
+
+Then put `CI=true` in front of commands that load the variables, such as `CI=true pnpm dev`, which skips 1Password.
 
 The sync also needs `GITHUB_TOKEN`, and preview backgrounds need `UPLOADTHING_TOKEN`. Run `pnpm exec varlock load` to
 check the result with secrets masked. varlock does not work alongside a `.dev.vars` file.
@@ -64,9 +65,10 @@ Merging to `main` applies D1 migrations and deploys the Worker with the variable
 replaces the ones on the Worker, so change them in 1Password and not in the Cloudflare dashboard. A deploy fails while a
 required one is missing.
 
-The GitHub repository needs the secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `OP_SERVICE_ACCOUNT_TOKEN`, a
-1Password service account that can read the Environment. For readable stack traces in PostHog, also add the secret
-`POSTHOG_PERSONAL_API_KEY` and the variable `POSTHOG_PROJECT_ID`.
+The GitHub repository needs the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Its `production` environment,
+limited to `main`, needs `OP_SERVICE_ACCOUNT_TOKEN`, a 1Password service account that can read the Environment. For
+readable stack traces in PostHog, also add the secret `POSTHOG_PERSONAL_API_KEY` and the variable `POSTHOG_PROJECT_ID`
+there.
 
 Add the `preview` label to a pull request to deploy it with its own URL and the preview database. Previews use the
-`development` variables. The sync does not update the preview database.
+Clerk development keys from GitHub and never load 1Password. The sync does not update the preview database.
