@@ -42,7 +42,8 @@ export async function clearBackgrounds(userId: string) {
 async function deleteUnusedFiles(keys: string[]) {
   if (!keys.length) return;
   try {
-    await new UTApi(config).deleteFiles(keys);
+    const { success } = await new UTApi(config).deleteFiles(keys);
+    if (!success) throw new Error('UploadThing did not delete the files');
   } catch (error) {
     await reportServerError(error);
   }

@@ -24,16 +24,17 @@ vi.mock('uploadthing/server', async (importOriginal) => ({
 }));
 
 it('stops using the backgrounds before their files are deleted, even when that fails', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   await setUserPrefs('user', { bgPreviewImageDark: { key: 'dark', url: 'https://files.test/dark' } });
   const prefsDuringDelete = vi.fn();
   deleteFiles.mockImplementation(async () => {
     prefsDuringDelete(await getUserPrefs('user'));
-    throw new Error('UploadThing is down');
+    return { success: false, deletedCount: 0 };
   });
 
   await clearBackgrounds('user');
 
   expect(deleteFiles).toHaveBeenCalledExactlyOnceWith(['dark']);
   expect(prefsDuringDelete).toHaveBeenCalledExactlyOnceWith(null);
+  expect(log).toHaveBeenCalledExactlyOnceWith(new Error('UploadThing did not delete the files'), {});
 });
