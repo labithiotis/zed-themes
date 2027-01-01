@@ -5,6 +5,7 @@
   "account_id": "7bc5bf0e3b7386107e27d74c22b449c0",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "zed-themes.com", "custom_domain": true }],
   "workers_dev": true,
   "upload_source_maps": true,
   // Edge cache in front of the Worker. Routes opt in with Cache-Control, see app/server.ts.
