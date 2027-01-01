@@ -66,7 +66,7 @@ test('shares a draft with someone else', async ({ page, browser }) => {
   const copied = await recordClipboard(page);
   await startDraft(page);
   await page.getByPlaceholder('Theme family name').fill('Shared family');
-  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
   const link = await copied();
   expect(link).toMatch(/\/themes\/[\w-]{21}$/);
 

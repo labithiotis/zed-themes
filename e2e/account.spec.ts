@@ -1,6 +1,9 @@
 import { expect } from '@playwright/test';
 import { download, open, openToken, startDraft, test } from './helpers';
 
+// Reports are public in CI, and a trace would include the signed-in session.
+test.use({ trace: process.env.CI ? 'off' : 'on' });
+
 test('publishes, updates and deletes a theme', async ({ accountPage: page }) => {
   const name = `Published ${crypto.randomUUID().slice(0, 8)}`;
   const card = page.getByTestId('theme').filter({ hasText: name });
