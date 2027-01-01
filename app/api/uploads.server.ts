@@ -3,6 +3,7 @@ import { auth } from '@clerk/tanstack-react-start/server';
 import { createRouteHandler, createUploadthing, type FileRouter, UploadThingError, UTApi } from 'uploadthing/server';
 import { ENV } from 'varlock/env';
 import { z } from 'zod';
+import { reportServerError } from '~/utils/reportError.server';
 import { clearUserPrefs, getUserPrefs, setUserPrefs } from '~/utils/userPrefs.server';
 
 const config = { token: ENV.UPLOADTHING_TOKEN, logLevel: 'Error' } as const;
@@ -19,7 +20,7 @@ const uploadRouter = {
     .onUploadComplete(async ({ metadata: { userId, imageKey }, file }) => {
       const previous = (await getUserPrefs(userId))?.[imageKey];
       await setUserPrefs(userId, { [imageKey]: { key: file.key, url: file.ufsUrl } });
-      if (previous) await new UTApi(config).deleteFiles(previous.key);
+      if (previous) await deleteUnusedFiles([previous.key]);
     }),
 } satisfies FileRouter;
 
@@ -33,7 +34,16 @@ export const uploadHandler = createRouteHandler({
 
 export async function clearBackgrounds(userId: string) {
   const prefs = (await getUserPrefs(userId)) ?? {};
-  const keys = Object.values(prefs).map(({ key }) => key);
-  if (keys.length) await new UTApi(config).deleteFiles(keys);
   await clearUserPrefs(userId);
+  await deleteUnusedFiles(Object.values(prefs).map(({ key }) => key));
+}
+
+/** Call after the preferences stop using the files. One that cannot be deleted is then left over, but never missing. */
+async function deleteUnusedFiles(keys: string[]) {
+  if (!keys.length) return;
+  try {
+    await new UTApi(config).deleteFiles(keys);
+  } catch (error) {
+    await reportServerError(error);
+  }
 }

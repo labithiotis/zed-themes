@@ -56,6 +56,14 @@ export async function getLastSynced() {
   return stats?.syncedAt ?? null;
 }
 
-export function findTheme(id: string) {
-  return db.query.themes.findFirst({ columns: { id: true, userId: true, theme: true }, where: eq(themes.id, id) });
+export async function findTheme(themeId: string) {
+  const record = await db.query.themes.findFirst({
+    columns: { userId: true, theme: true },
+    where: eq(themes.id, themeId),
+  });
+  if (!record) return;
+
+  // The id in the stored file is ours, and does not belong in the files people download.
+  const { id, ...theme } = record.theme;
+  return { userId: record.userId, theme };
 }

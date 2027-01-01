@@ -23,6 +23,7 @@ test('publishes, updates and deletes a theme', async ({ accountPage: page }) => 
   await expect(card).toContainText('By Test Author');
   const file = await download(page, () => card.getByRole('link', { name: /^Download/ }).click());
   expect(file.json).toMatchObject({ name, themes: [{ name: 'Night', style: { 'editor.background': '#112233' } }] });
+  expect(file.json).not.toHaveProperty('id');
 
   await open(page, '/users/themes');
   await page.getByRole('row', { name }).getByRole('link', { name: 'Edit theme' }).click();
