@@ -20,7 +20,8 @@ const uploadRouter = {
     .onUploadComplete(async ({ metadata: { userId, imageKey }, file }) => {
       const previous = (await getUserPrefs(userId))?.[imageKey];
       await setUserPrefs(userId, { [imageKey]: { key: file.key, url: file.ufsUrl } });
-      if (previous) await deleteUnusedFiles([previous.key]);
+      // The same file, if UploadThing confirms an upload twice.
+      if (previous && previous.key !== file.key) await deleteUnusedFiles([previous.key]);
     }),
 } satisfies FileRouter;
 
@@ -38,13 +39,16 @@ export async function clearBackgrounds(userId: string) {
   await deleteUnusedFiles(Object.values(prefs).map(({ key }) => key));
 }
 
-/** Call after the preferences stop using the files. One that cannot be deleted is then left over, but never missing. */
+/** Call after the preferences stop using the files, so one that cannot be deleted is left over instead of missing. */
 async function deleteUnusedFiles(keys: string[]) {
   if (!keys.length) return;
+  let reason = 'it refused';
   try {
     const { success } = await new UTApi(config).deleteFiles(keys);
-    if (!success) throw new Error('UploadThing did not delete the files');
+    if (success) return;
   } catch (error) {
-    await reportServerError(error);
+    // Only the message, because the error also holds the request, with our API key in its headers.
+    reason = error instanceof Error ? error.message : 'unknown error';
   }
+  waitUntil(reportServerError(new Error(`UploadThing did not delete ${keys.join(', ')}: ${reason}`)));
 }
