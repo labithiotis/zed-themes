@@ -71,7 +71,7 @@ test('shares a draft with someone else', async ({ page, browser }) => {
   expect(link).toMatch(/\/themes\/[\w-]{21}$/);
 
   const visitor = await (await browser.newContext()).newPage();
-  await visitor.goto(link);
+  await open(visitor, link);
   await expect(visitor.getByText('Shared family')).toBeVisible();
   await expect(visitor.getByRole('button', { name: 'Edit this theme' })).toBeVisible();
   await visitor.context().close();
