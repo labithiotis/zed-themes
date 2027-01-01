@@ -1,24 +1,21 @@
+import { env } from 'cloudflare:workers';
 import type { UploadedFileData } from 'uploadthing/types';
-import { merge } from './helpers';
 
-export type UserPrefs = {
-  bgPreviewImageDark?: UploadedFileData;
-  bgPreviewImageLight?: UploadedFileData;
-};
+export type BackgroundKey = 'bgPreviewImageDark' | 'bgPreviewImageLight';
 
-export const userPrefsKey = (userId: string) => `user_prefs_${userId}`;
+export type UserPrefs = Partial<Record<BackgroundKey, Pick<UploadedFileData, 'key' | 'url'>>>;
 
-export async function setUserPrefs(userId: string | null, dataKv: KVNamespace, data: Partial<UserPrefs>) {
-  if (!userId) return undefined;
-  const userPrefs = merge(await getUserPrefs(userId, dataKv), data);
+const userPrefsKey = (userId: string) => `user_prefs_${userId}`;
 
-  await dataKv.put(userPrefsKey(userId), JSON.stringify(userPrefs));
-
-  return userPrefs;
+export async function getUserPrefs(userId: string | null): Promise<UserPrefs | null> {
+  return userId ? env.zed_data.get<UserPrefs>(userPrefsKey(userId), 'json') : null;
 }
 
-export async function getUserPrefs(userId: string | null, dataKv: KVNamespace): Promise<UserPrefs | undefined> {
-  if (!userId) return undefined;
-  const data = await dataKv.get(userPrefsKey(userId));
-  return data ? JSON.parse(data) : undefined;
+export async function setUserPrefs(userId: string, prefs: UserPrefs) {
+  const current = await getUserPrefs(userId);
+  await env.zed_data.put(userPrefsKey(userId), JSON.stringify({ ...current, ...prefs }));
+}
+
+export function clearUserPrefs(userId: string) {
+  return env.zed_data.delete(userPrefsKey(userId));
 }

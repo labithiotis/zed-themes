@@ -20,13 +20,13 @@ export function SideUndoRedoButtons() {
   if (!show) return null;
 
   return (
-    <div className="flex justify-stretch items-center p-2 gap-2">
+    <div className="flex items-center justify-stretch gap-2 p-2">
       <Button
         size="sm"
         variant="outline"
         onClick={handleUndo}
         disabled={!canUndo}
-        className="flex-1 flex gap-1 items-center"
+        className="flex flex-1 items-center gap-1"
         title="Undo"
       >
         <IoIosUndo />
@@ -37,7 +37,7 @@ export function SideUndoRedoButtons() {
         variant="outline"
         onClick={handleRedo}
         disabled={!canRedo}
-        className="flex-1 flex gap-1 items-center"
+        className="flex flex-1 items-center gap-1"
         title="Redo"
       >
         <span>Redo</span>

@@ -1,17 +1,20 @@
-import { useNavigate } from '@remix-run/react';
-import { useCallback } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { RxPencil1 } from 'react-icons/rx';
+import { openDraft, useThemeStore } from '~/providers/theme';
 import { Button } from '../ui/button';
 
 export function SideEditButton() {
   const navigate = useNavigate();
 
-  const edit = useCallback(() => {
-    navigate('/themes/edit');
-  }, [navigate]);
+  const startDraft = async () => {
+    const { themeFamily, themeIndex } = useThemeStore.getState();
+    if (!themeFamily) return;
+    openDraft(themeFamily, themeIndex ?? 0);
+    await navigate({ to: '/themes/$themeId', params: { themeId: 'edit' } });
+  };
 
   return (
-    <Button size="sm" variant="outline" onClick={edit} className="flex-1 flex gap-1 items-center">
+    <Button size="sm" variant="outline" className="flex flex-1 items-center gap-1" onClick={startDraft}>
       <RxPencil1 />
       <span>Edit this theme</span>
     </Button>

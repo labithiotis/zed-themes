@@ -1,46 +1,37 @@
-import { useFetcher } from '@remix-run/react';
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { RxShare1 } from 'react-icons/rx';
+import { shareTheme } from '~/api/themes.functions';
 import { useThemeStore } from '~/providers/theme';
+import { copyWithToast } from '~/utils/copyWithToast';
 import { Button } from '../ui/button';
-import { useToast } from '../ui/use-toast';
+import { toast } from '../ui/use-toast';
 
 export function SideShareButton({ edit }: { edit: boolean }) {
-  const { toast } = useToast();
+  const [sharing, setSharing] = useState(false);
   const themeFamily = useThemeStore((s) => s.themeFamily);
-  const fetcher = useFetcher<{ shareUrl: string }>({ key: 'theme-share' });
 
-  useEffect(() => {
-    if (fetcher.data) {
-      try {
-        navigator?.clipboard
-          .writeText(fetcher.data.shareUrl)
-          .then(() => toast({ description: 'A shareable url has been copied to your clipboard.' }))
-          .catch(() => toast({ description: 'Permission disallowed to copy to clipboard.', variant: 'destructive' }));
-      } catch (e) {
-        console.log(e);
+  const shareDraft = async () => {
+    setSharing(true);
+    try {
+      const result = await shareTheme({ data: JSON.stringify(themeFamily) });
+      if (result.status === 'invalid') {
+        toast({ variant: 'destructive', description: 'Theme is not valid, so it cannot be shared yet.' });
+      } else {
+        await copyWithToast(location.origin + result.path, 'A shareable url has been copied to your clipboard.');
       }
+    } catch {
+      toast({ variant: 'destructive', description: 'Unable to share theme.' });
     }
-  }, [fetcher.data, toast]);
-
-  const shareTheme = () => {
-    if (edit) {
-      fetcher.submit({ theme: JSON.stringify(themeFamily) }, { action: '/api/theme/share', method: 'POST' });
-    } else {
-      navigator?.clipboard
-        .writeText(document.location.href)
-        .then(() => toast({ description: 'Link has been copied to your clipboard.' }))
-        .catch(() => toast({ description: 'Permission is disallowed to copy to clipboard.', variant: 'destructive' }));
-    }
+    setSharing(false);
   };
 
   return (
     <Button
       size="sm"
       variant="outline"
-      onClick={shareTheme}
-      className="flex-1 flex gap-1 items-center"
-      loading={fetcher.state === 'submitting'}
+      onClick={edit ? shareDraft : () => copyWithToast(location.href, 'Link has been copied to your clipboard.')}
+      className="flex flex-1 items-center gap-1"
+      loading={sharing}
     >
       <RxShare1 />
       Share

@@ -1,5 +1,8 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { ThemeFamilyContent } from '~/themeFamily';
+import type { ThemeFamilyContent } from '../app/themeFamily';
+
+/** D1 rejects rows over 2 MB. */
+export const MAX_THEME_BYTES = 1_900_000;
 
 export const themes = sqliteTable(
   'themes',

@@ -1,16 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { getTestTheme } from './helpers';
+import { getTestTheme, open } from './helpers';
 
 test('can search for themes', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForLoadState();
+  await open(page, '/');
 
-  // Wait for themes to load/be visible
-  await expect(page.getByTestId('theme').first()).toBeVisible();
-
-  // Asset we have more than 3 themes initially displayed
-  const initialCount = await page.getByTestId('theme').count();
-  expect(initialCount).toBeGreaterThan(3);
+  // More themes than the search below leaves over
+  await expect(page.getByTestId('theme').nth(3)).toBeVisible();
 
   const term = getTestTheme()
     .name.split('')
@@ -21,31 +16,22 @@ test('can search for themes', async ({ page }) => {
   await page.getByTestId('search-input').click();
   await page.getByTestId('search-input').fill(term);
 
-  await page.waitForTimeout(2000);
-
-  const searchCount = await page.getByTestId('theme').count();
-  expect(page.url()).toContain(`search=${term.replaceAll(/\s/g, '+')}`);
-  expect(searchCount).toBe(1);
+  await expect(page.getByTestId('theme')).toHaveCount(1);
+  await expect(page).toHaveURL((url) => url.searchParams.get('search') === term);
 
   // Test clearing search
   await page.getByTestId('search-input').click();
   await page.getByTestId('search-input').fill('');
 
-  await page.waitForTimeout(2000);
-
-  const resetCount = await page.getByTestId('theme').count();
-  expect(page.url()).not.toContain('search=');
-  expect(resetCount).toBeGreaterThan(3);
+  await expect(page.getByTestId('theme').nth(3)).toBeVisible();
+  await expect(page).toHaveURL((url) => !url.searchParams.has('search'));
 });
 
 test('search with no results displays appropriate message', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForLoadState();
+  await open(page, '/');
 
   await page.getByTestId('search-input').click();
   await page.getByTestId('search-input').fill('xyznonexistent');
-
-  await page.waitForTimeout(2000);
 
   await expect(page.getByTestId('theme')).toHaveCount(0);
   await expect(page.getByTestId('no-results-message')).toBeVisible();

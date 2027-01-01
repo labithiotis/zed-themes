@@ -14,11 +14,11 @@ export function Section<T>({
   return (
     <details className="group open:bg-neutral-200 dark:open:bg-neutral-900">
       <summary className="flex cursor-pointer list-none items-center justify-between p-2 font-medium hover:bg-zinc-200 dark:hover:bg-neutral-700">
-        <div className="flex-1 flex select-none items-center gap-2">
-          <span className="flex h-[20px] w-[20px] cursor-pointer items-center justify-center rounded-md bg-zinc-200 text-[10px] text-blue-800 shadow-md dark:bg-zinc-700 dark:text-neutral-300">
+        <div className="flex flex-1 items-center gap-2 select-none">
+          <span className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md bg-zinc-200 text-xs text-blue-800 shadow-md dark:bg-zinc-700 dark:text-neutral-300">
             {items.length}
           </span>
-          <span className="flex-1 text-sm text-zed-800 dark:text-zinc-300">{name}</span>
+          <span className="text-zed-800 flex-1 text-sm dark:text-zinc-300">{name}</span>
           {action}
         </div>
         <span className="transition group-open:rotate-180 dark:text-zinc-300">
@@ -39,7 +39,7 @@ export function Section<T>({
         </span>
       </summary>
       <div className="relative pb-2">
-        <div className="absolute left-0 top-[-2px] block h-[1px] w-full shadow-black/60 drop-shadow-2xl dark:shadow-white/60" />
+        <div className="absolute -top-0.5 left-0 block h-px w-full shadow-black/60 drop-shadow-2xl dark:shadow-white/60" />
         {items.map(children)}
       </div>
     </details>

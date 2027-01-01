@@ -5,11 +5,65 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-body,
-#app {
+body {
   display: flex;
   min-width: 320px;
   height: 100vh;
+}
+
+/* Hundreds of cards are on the home page: the browser skips layout and paint for the ones off screen. */
+.theme-card {
+  /* Leaves room for the carousel's hover outline inside the card's paint containment. */
+  margin: -4px;
+  padding: 4px;
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.theme-carousel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.theme-carousel:hover {
+  outline: 2px solid var(--color-zed-800);
+  outline-offset: 2px;
+}
+
+.dark .theme-carousel:hover {
+  outline-color: var(--color-neutral-600);
+}
+
+.theme-track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.theme-slide {
+  flex: 0 0 100%;
+  aspect-ratio: 4.24 / 3.05;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(var(--theme-background), var(--theme-background)),
+    url("./assets/images/dune_light_sm.jpeg") center / cover;
+}
+
+.theme-slide-dark {
+  background:
+    linear-gradient(var(--theme-background), var(--theme-background)),
+    url("./assets/images/dune_dark_sm.jpeg") center / cover;
+}
+
+.theme-slide img {
+  width: 100%;
+  height: 100%;
 }
 
 @keyframes appear {
@@ -24,7 +78,7 @@ body,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  img {
+  .theme-slide img {
     animation: appear linear both;
     animation-timeline: view();
     animation-range: entry 25% cover 50%;
@@ -43,11 +97,15 @@ body,
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: linear-gradient(45deg, #808080 25%, transparent 25%),
-    linear-gradient(-45deg, #808080 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #808080 75%),
-    linear-gradient(-45deg, transparent 75%, #808080 75%);
+  background-image:
+    linear-gradient(45deg, #808080 25%, transparent 25%), linear-gradient(-45deg, #808080 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #808080 75%), linear-gradient(-45deg, transparent 75%, #808080 75%);
   background-size: 17px 17px;
-  background-position: 0 0, 0 8.5px, 8.5px -8.5px, -8.5px 0px;
+  background-position:
+    0 0,
+    0 8.5px,
+    8.5px -8.5px,
+    -8.5px 0px;
 }
 
 .color-preview::after {

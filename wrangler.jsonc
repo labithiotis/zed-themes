@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "zed-themes",
+  "main": "app/server.ts",
+  "account_id": "7bc5bf0e3b7386107e27d74c22b449c0",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "upload_source_maps": true,
+  // Edge cache in front of the Worker. Routes opt in with Cache-Control, see app/server.ts.
+  "cache": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "db",
+      "database_name": "zed_themes",
+      "database_id": "28315368-145a-4500-a29a-5e5e3afb344b",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "kv_namespaces": [
+    { "binding": "zed_shares", "id": "39f7d7e6d1994dc19b0e7e1bb9ba5e02" },
+    { "binding": "zed_data", "id": "2adad0b0528f407197cbc574f9b020db" }
+  ],
+  "workflows": [
+    {
+      "binding": "THEME_SYNC_WORKFLOW",
+      "name": "zed-themes-sync",
+      "class_name": "ThemeSyncWorkflow",
+      "schedules": ["0 8,20 * * *"]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  },
+  // `wrangler preview` settings. Previews use their own database and namespaces, never production data.
+  "previews": {
+    "cache": { "enabled": true },
+    "d1_databases": [
+      {
+        "binding": "db",
+        "database_name": "zed_themes_preview",
+        "database_id": "d302f4f5-e52a-4192-869d-8bd7a746135f"
+      }
+    ],
+    "kv_namespaces": [
+      { "binding": "zed_shares", "id": "40ec071715db4dc6b66b71a22d68999a" },
+      { "binding": "zed_data", "id": "87e6441a5c2349b2ab6aa27f6a9bc87c" }
+    ]
+  }
+}

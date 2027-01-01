@@ -1,4 +1,4 @@
-import { type PlaywrightTestConfig, defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 
 /** https://playwright.dev/docs/test-configuration */
 const config: PlaywrightTestConfig = {
@@ -7,10 +7,10 @@ const config: PlaywrightTestConfig = {
   forbidOnly: true,
   workers: 2,
   retries: 1,
-  reporter: 'github',
+  reporter: [['github'], ['html', { open: 'never' }]],
   webServer: {
-    timeout: 30000,
-    command: 'pnpm dev --port 3000',
+    timeout: 60000,
+    command: process.env.CI ? 'pnpm preview --port 3000' : 'pnpm build && pnpm preview --port 3000',
     url: 'http://localhost:3000',
     reuseExistingServer: false,
     stdout: 'pipe',
@@ -36,7 +36,7 @@ const config: PlaywrightTestConfig = {
 if (!process.env.CI) {
   config.workers = 1;
   config.retries = 0;
-  config.reporter = 'html';
+  config.reporter = 'list';
   config.forbidOnly = false;
 
   if (config.use) {

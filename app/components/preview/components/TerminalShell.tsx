@@ -23,7 +23,7 @@ export function TerminalShell() {
         {ansiColors.map((color, i) => (
           <span
             key={`row-${i.toString()}`}
-            className="w-[50px] text-center"
+            className="w-12.5 text-center"
             data-token={`style.terminal.ansi.${color}`}
             style={{
               color: cssVarStyleToken('terminal.ansi.white'),
@@ -38,7 +38,7 @@ export function TerminalShell() {
         {ansiColors.map((color, i) => (
           <span
             key={`row-${i.toString()}`}
-            className="w-[50px] text-center"
+            className="w-12.5 text-center"
             data-token={`style.terminal.ansi.bright_${color}`}
             style={{
               color: cssVarStyleToken('terminal.ansi.black'),

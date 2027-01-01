@@ -1,6 +1,5 @@
 import themeSchema from '../../../dev/themeFamily.json';
 import {
-  type StyleTokens,
   borderTokens,
   colorTokens,
   editorTokens,
@@ -10,6 +9,7 @@ import {
   iconTokens,
   ignoredTokens,
   miscTokens,
+  type StyleTokens,
   scrollbarTokens,
   terminalTokens,
   textTokens,

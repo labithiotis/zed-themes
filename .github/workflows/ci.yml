@@ -1,58 +1,112 @@
 name: CI
 
+# Pull requests run code that nobody has reviewed yet, and logs and reports are public. Give a secret only to the
+# step that needs it, and never use `pull_request_target`. Production secrets belong in deploy.yml.
 on:
   pull_request:
+    types: [labeled, opened, reopened, synchronize]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  ci:
-    if: ${{ !contains(github.event.pull_request.title, '[no-ci]') }}
-    name: CI
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
 
-      - name: Lint
-        run: pnpm test:lint
-
-      - name: Type Check
-        run: pnpm test:tsc
-
-      - name: Test
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
-
-      - name: Init DB & Seed
-        run: pnpm db:seed
-
-      - name: Install E2E Browsers
-        run: pnpm exec playwright install --with-deps
-
-      - name: E2E tests
-        if: ${{ github.actor != 'dependabot[bot]' && !!env.CLERK_SECRET_KEY }}
-        run: DEBUG=pw:browser,pw:api,pw:webserver pnpm exec playwright test
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Pull requests from forks and Dependabot have no access to the Clerk keys. They only run the build.
+      HAS_CLERK_KEYS: ${{ secrets.CLERK_SECRET_KEY != '' }}
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY || 'unavailable' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
         env:
-          NODE_ENV: development
+          CLERK_SECRET_KEY: unavailable
+      - if: env.HAS_CLERK_KEYS == 'true'
+        run: pnpm db:seed && pnpm exec playwright install --with-deps chromium firefox
+      - if: env.HAS_CLERK_KEYS == 'true'
+        run: pnpm test:e2e
+        env:
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-          CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
-
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
         with:
           name: playwright-report
           path: playwright-report/
-          retention-days: 30
+          if-no-files-found: ignore
+          retention-days: 14
+
+  preview:
+    runs-on: ubuntu-latest
+    needs: checks
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      # 1Password also holds the production keys, so previews use the Clerk development keys from GitHub instead.
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NAME: pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          CLERK_SECRET_KEY: unavailable
+      - run: pnpm db:migrate:preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - id: preview
+        shell: bash
+        env:
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          # varlock prints a line of its own before the JSON.
+          url=$(pnpm exec varlock-wrangler preview --name "$NAME" --json | sed -n '/^{/,$p' | jq -er '.preview.urls[0]')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Comment preview URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" --edit-last --create-if-none --body "Preview: $URL"

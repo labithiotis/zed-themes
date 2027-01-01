@@ -7,8 +7,8 @@ import PackageIcon from '~/assets/icons/file_icons/package.svg?react';
 import PrettierIcon from '~/assets/icons/file_icons/prettier.svg?react';
 import TypescriptIcon from '~/assets/icons/file_icons/typescript.svg?react';
 import { Indent, LA, LAF, LB, LP, Popup, RA, RB, RP, SN, SP } from '~/components/preview/components/Code';
-import type { LanguagePack } from '~/providers/language';
 import { cssVarStyleToken, cssVarSyntaxColorToken } from '~/utils/cssVarTokens';
+import type { LanguagePack } from './index';
 
 let counter = 0;
 const key = () => counter++;

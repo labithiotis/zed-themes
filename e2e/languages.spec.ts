@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { getTestTheme } from './helpers';
+import { getTestTheme, open } from './helpers';
 
 test('change language', async ({ page }) => {
-  await page.goto(`/themes/${getTestTheme().id}`);
+  await open(page, `/themes/${getTestTheme().id}`);
 
   await page.getByTestId('preview-language').click();
   await page.getByTestId('preview-language-csharp').click();

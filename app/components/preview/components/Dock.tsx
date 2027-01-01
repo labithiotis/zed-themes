@@ -1,4 +1,5 @@
-import { languagePacks, useLanguage } from '~/providers/language';
+import { languagePacks } from '~/languages';
+import { useLanguage } from '~/providers/language';
 import { cssVarStyleToken } from '~/utils/cssVarTokens';
 
 export function Dock() {
@@ -7,13 +8,13 @@ export function Dock() {
   return (
     <ul
       id="editor-right"
-      className="min-w-[250px] list-none overflow-y-auto overflow-x-hidden"
+      className="min-w-62.5 list-none overflow-x-hidden overflow-y-auto"
       data-token="style.panel.background"
       style={{
         backgroundColor: cssVarStyleToken('panel.background'),
       }}
     >
-      {languagePacks[language ?? 'tsx'].files.map(({ Icon, name, indent, selected }) => (
+      {languagePacks[language].files.map(({ Icon, name, indent, selected }) => (
         <li
           key={name}
           className="ghost-element-hover px-3"
